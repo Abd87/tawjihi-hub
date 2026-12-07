@@ -40,6 +40,25 @@ export default function PublicLibraryPage() {
     fetchDocuments();
   }, [filterGrade, filterSubject, filterType]);
 
+  const handleDownload = (docId: string) => {
+    setDocuments(prev =>
+      prev.map(d => (d.id === docId ? { ...d, downloads: (d.downloads || 0) + 1 } : d))
+    );
+    fetch(`/api/library/${docId}/download`, {
+      method: 'POST',
+      keepalive: true,
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && typeof data.downloads === 'number') {
+          setDocuments(prev =>
+            prev.map(d => (d.id === docId ? { ...d, downloads: data.downloads } : d))
+          );
+        }
+      })
+      .catch(() => {});
+  };
+
   const GRADE_LABELS: any = {
     'GRADE_12': isRtl ? 'توجيهي' : 'Grade 12',
     'GRADE_11': isRtl ? 'أول ثانوي' : 'Grade 11',
@@ -128,10 +147,16 @@ export default function PublicLibraryPage() {
           ) : (
             documents.map(doc => (
               <div key={doc.id} className="group bg-slate-900 border border-slate-800 hover:border-brand-500/50 rounded-3xl p-6 flex flex-col gap-4 transition-all">
-                <div className="p-3 bg-brand-500/10 text-brand-400 rounded-xl w-fit group-hover:scale-110 transition-transform">
-                  <FileText className="w-6 h-6" />
+                <div className="flex items-center justify-between">
+                  <div className="p-3 bg-brand-500/10 text-brand-400 rounded-xl w-fit group-hover:scale-110 transition-transform">
+                    <FileText className="w-6 h-6" />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/80 text-xs font-bold text-slate-300">
+                    <Download className="w-3.5 h-3.5 text-brand-400" />
+                    {(doc.downloads || 0).toLocaleString(isRtl ? 'ar-EG' : 'en-US')} {isRtl ? 'تحميل' : 'downloads'}
+                  </span>
                 </div>
-                <div>
+                <div className="flex-1 flex flex-col">
                   <h3 className="text-white font-bold text-xl mb-2 line-clamp-2">{isRtl ? doc.titleAr : doc.titleEn}</h3>
                   <div className="flex flex-wrap gap-2 text-xs font-bold mt-2">
                     <span className="bg-slate-800 text-slate-300 px-2 py-1 rounded-md">{GRADE_LABELS[doc.grade] || doc.grade}</span>
@@ -143,6 +168,7 @@ export default function PublicLibraryPage() {
                       href={doc.fileUrl} 
                       target="_blank" 
                       rel="noreferrer" 
+                      onClick={() => handleDownload(doc.id)}
                       className="flex-1 w-full text-center py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold rounded-xl transition-colors shadow-lg shadow-brand-500/20"
                     >
                       {isRtl ? 'تحميل' : 'Download'}

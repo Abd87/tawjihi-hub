@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { UploadCloud, BookOpen, Trash2, Plus, Loader2, FileText, CheckCircle, Link as LinkIcon } from 'lucide-react';
+import { UploadCloud, BookOpen, Trash2, Plus, Loader2, FileText, CheckCircle, Link as LinkIcon, Download } from 'lucide-react';
 
 export default function AdminLibraryPage() {
   const params = useParams();
@@ -240,9 +240,15 @@ export default function AdminLibraryPage() {
                   <div className="p-3 bg-indigo-500/10 text-indigo-400 rounded-xl">
                     <FileText className="w-6 h-6" />
                   </div>
-                  <button onClick={() => handleDelete(doc.id)} className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 text-xs font-bold text-slate-300">
+                      <Download className="w-3.5 h-3.5 text-brand-400" />
+                      {(doc.downloads || 0).toLocaleString(isRtl ? 'ar-EG' : 'en-US')}
+                    </span>
+                    <button onClick={() => handleDelete(doc.id)} className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <h3 className="text-white font-bold text-lg mb-1">{isRtl ? doc.titleAr : doc.titleEn}</h3>

@@ -1,9 +1,12 @@
 import { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
-import { FileText, Download, BookOpen } from 'lucide-react';
+import { FileText, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import ClientShareButtons from './ClientShareButtons';
+import ClientDownloadButton from './ClientDownloadButton';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: { id: string, locale: string } }): Promise<Metadata> {
   const doc = await prisma.libraryDocument.findUnique({ where: { id: params.id } });
@@ -78,16 +81,13 @@ export default async function DocumentSharePage({ params }: { params: { id: stri
               : `You can now download (${doc.titleEn}) for free and share it with your classmates.`}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a 
-              href={doc.fileUrl} 
-              target="_blank" 
-              rel="noreferrer"
-              className="w-full sm:w-auto px-8 py-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-bold flex items-center justify-center gap-3 transition-all transform hover:scale-105 shadow-lg shadow-emerald-500/20"
-            >
-              <Download className="w-5 h-5" />
-              {isRtl ? 'تحميل الملف الآن' : 'Download Now'}
-            </a>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-center gap-4">
+            <ClientDownloadButton
+              docId={doc.id}
+              fileUrl={doc.fileUrl}
+              initialDownloads={doc.downloads || 0}
+              isRtl={isRtl}
+            />
             
             <ClientShareButtons 
               docId={doc.id} 
