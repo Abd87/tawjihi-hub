@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const TAWJIHI_KEYWORDS = [
   'توجيهي',
@@ -34,6 +35,9 @@ const BTEC_KEYWORDS = [
   'المهني والتقني',
 ];
 
+const USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+
 function isRelevantNews(title: string, text: string, requireBtec = false): boolean {
   const combined = `${title} ${text}`.toLowerCase();
   const hasBtec = BTEC_KEYWORDS.some((kw) => combined.includes(kw));
@@ -47,21 +51,156 @@ function makeSlug(prefix: string, link: string): string {
   return `${prefix}-${hash}`;
 }
 
+async function fetchWithTimeout(url: string, options: RequestInit = {}, ms = 5000): Promise<Response | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      ...options,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    return res;
+  } catch {
+    clearTimeout(timer);
+    return null;
+  }
+}
+
+async function resolveGoogleNewsUrl(gnewsUrl: string): Promise<string> {
+  try {
+    const res = await fetchWithTimeout(
+      gnewsUrl,
+      { headers: { 'User-Agent': USER_AGENT }, redirect: 'follow' },
+      4500
+    );
+    if (!res) return gnewsUrl;
+    if (!res.url.includes('news.google.com')) return res.url;
+
+    const html = await res.text();
+    const $ = cheerio.load(html);
+    const dataP = $('c-wiz[data-p]').first().attr('data-p');
+    if (dataP) {
+      const obj = JSON.parse(dataP.replace('%.@.', '["garturlreq",'));
+      const payload = [
+        [['Fbv4je', JSON.stringify([...obj.slice(0, -6), ...obj.slice(-2)]), null, 'generic']],
+      ];
+      const batchRes = await fetchWithTimeout(
+        'https://news.google.com/_/DotsSplashUi/data/batchexecute',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+            'User-Agent': USER_AGENT,
+          },
+          body: 'f.req=' + encodeURIComponent(JSON.stringify(payload)),
+        },
+        4500
+      );
+      if (batchRes) {
+        const text = await batchRes.text();
+        const match = text.match(/https?:\/\/[^"\\]+/);
+        if (match) return match[0];
+      }
+    }
+    return res.url;
+  } catch {
+    return gnewsUrl;
+  }
+}
+
+async function scrapeFullArticle(targetUrl: string): Promise<{
+  realUrl: string;
+  image: string | null;
+  paragraphs: string[];
+  description: string;
+}> {
+  const realUrl = targetUrl.includes('news.google.com')
+    ? await resolveGoogleNewsUrl(targetUrl)
+    : targetUrl;
+
+  const res = await fetchWithTimeout(
+    realUrl,
+    {
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+      redirect: 'follow',
+    },
+    5000
+  );
+
+  if (!res || !res.ok) {
+    return { realUrl, image: null, paragraphs: [], description: '' };
+  }
+
+  try {
+    const html = await res.text();
+    const $ = cheerio.load(html);
+
+    let image =
+      $('meta[property="og:image"]').attr('content') ||
+      $('meta[name="twitter:image"]').attr('content') ||
+      $('article img').first().attr('src') ||
+      null;
+
+    if (image && !image.startsWith('http')) {
+      try {
+        image = new URL(image, realUrl).href;
+      } catch {
+        image = null;
+      }
+    }
+
+    const description = (
+      $('meta[property="og:description"]').attr('content') ||
+      $('meta[name="description"]').attr('content') ||
+      ''
+    )
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Remove noise containers before extracting paragraphs
+    $('script, style, nav, footer, header, aside, .sidebar, .comments, .related-posts').remove();
+
+    const rawParagraphs = $(
+      'article p, .article-body p, .article-content p, .entry-content p, .post-content p, .news-details p, main p, p'
+    )
+      .map((_, el) => $(el).text().replace(/\s+/g, ' ').trim())
+      .get()
+      .filter((txt) => txt.length >= 35 && !txt.includes('©') && !txt.includes('جميع الحقوق محفوظة'));
+
+    // Deduplicate paragraphs while preserving order
+    const seen = new Set<string>();
+    const paragraphs: string[] = [];
+    for (const p of rawParagraphs) {
+      if (!seen.has(p)) {
+        seen.add(p);
+        paragraphs.push(p);
+        if (paragraphs.length >= 12) break;
+      }
+    }
+
+    return { realUrl, image, paragraphs, description };
+  } catch {
+    return { realUrl, image: null, paragraphs: [], description: '' };
+  }
+}
+
 async function authorizeCronOrAdmin(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
   const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
   const cronSecret = process.env.CRON_SECRET;
 
-  // 1. Allow Vercel Cron with CRON_SECRET
   if (cronSecret && bearerToken === cronSecret) {
-    const masterAdmin = await prisma.user.findFirst({
+    return prisma.user.findFirst({
       where: { OR: [{ isMasterAdmin: true }, { role: 'ADMIN' }] },
       select: { id: true },
     });
-    return masterAdmin;
   }
 
-  // 2. Allow logged-in Admin from dashboard
   const cookieToken = request.cookies.get('token')?.value;
   const jwtToken = bearerToken || cookieToken;
   if (jwtToken && process.env.JWT_SECRET) {
@@ -81,37 +220,29 @@ async function authorizeCronOrAdmin(request: NextRequest) {
     }
   }
 
-  // 3. Fallback when CRON_SECRET is not configured at all
   if (!cronSecret) {
-    const masterAdmin = await prisma.user.findFirst({
+    return prisma.user.findFirst({
       where: { OR: [{ isMasterAdmin: true }, { role: 'ADMIN' }] },
       select: { id: true },
     });
-    return masterAdmin;
   }
 
   return null;
 }
 
 async function fetchRssXml(url: string): Promise<string | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-  try {
-    const res = await fetch(url, {
-      cache: 'no-store',
-      signal: controller.signal,
+  const res = await fetchWithTimeout(
+    url,
+    {
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; TawjihiHubNewsBot/2.0)',
         Accept: 'application/rss+xml, application/xml, text/xml',
       },
-    });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    return await res.text();
-  } catch {
-    clearTimeout(timer);
-    return null;
-  }
+    },
+    6500
+  );
+  if (!res || !res.ok) return null;
+  return await res.text();
 }
 
 export async function GET(request: NextRequest) {
@@ -125,16 +256,32 @@ export async function GET(request: NextRequest) {
     }
 
     let createdCount = 0;
+    let updatedCount = 0;
     let skippedCount = 0;
     const sourceStats = { moe: 0, tawjihi: 0, btec: 0 };
-    const articlesToCreate: any[] = [];
+
+    type RawCandidate = {
+      category: 'moe' | 'tawjihi' | 'btec';
+      slug: string;
+      titleAr: string;
+      titleEn: string;
+      link: string;
+      sourceName: string;
+      rssHtml: string;
+      rssImage: string | null;
+      keywords: string;
+      accentColor: string;
+      badgeLabel: string;
+    };
+
+    const candidates: RawCandidate[] = [];
 
     // 1. MOE Jordan Official RSS
     const moeXml = await fetchRssXml('https://moe.gov.jo/rss.xml');
     if (moeXml) {
       const $ = cheerio.load(moeXml, { xmlMode: true });
       $('item')
-        .slice(0, 12)
+        .slice(0, 8)
         .each((_, el) => {
           const titleAr = $(el).find('title').text().trim();
           const link = $(el).find('link').text().trim();
@@ -142,37 +289,25 @@ export async function GET(request: NextRequest) {
           if (!titleAr || !link) return;
 
           const $$ = cheerio.load(descriptionHtml);
-          let imageSrc = $$('img').first().attr('src');
+          let imageSrc = $$('img').first().attr('src') || null;
           if (imageSrc && !imageSrc.startsWith('http')) {
             imageSrc = `https://moe.gov.jo${imageSrc.startsWith('/') ? '' : '/'}${imageSrc}`;
           }
-
           const rawText = ($$('body').text() || $$('*').text()).replace(/\s+/g, ' ').trim();
           if (!isRelevantNews(titleAr, rawText)) return;
 
-          const excerptAr = rawText ? rawText.slice(0, 160) + '...' : titleAr;
-          const slug = makeSlug('moe-news', link);
-          const contentAr = `
-            <h2>${titleAr}</h2>
-            ${descriptionHtml || `<p>${excerptAr}</p>`}
-            <div style="margin-top: 24px; padding: 14px; background-color: rgba(59,130,246,0.08); border-radius: 10px; border-right: 4px solid #3b82f6;">
-              <p style="margin: 0; font-size: 0.875rem; color: #94a3b8;">
-                المصدر الرسمي: <a href="${link}" target="_blank" rel="noopener noreferrer" style="color: #60a5fa;">وزارة التربية والتعليم الأردنية (MOE)</a>
-              </p>
-            </div>
-          `;
-
-          articlesToCreate.push({
+          candidates.push({
             category: 'moe',
-            slug,
+            slug: makeSlug('moe-news', link),
             titleAr,
             titleEn: 'MOE Jordan — Tawjihi & Education Update',
-            contentAr,
-            contentEn: `<p>Official Ministry of Education Jordan update: <a href="${link}" target="_blank" rel="noopener noreferrer">${titleAr}</a></p>`,
-            excerptAr,
-            excerptEn: 'Official update from Jordan Ministry of Education.',
+            link,
+            sourceName: 'وزارة التربية والتعليم الأردنية (MOE)',
+            rssHtml: descriptionHtml,
+            rssImage: imageSrc,
             keywords: 'وزارة التربية والتعليم, أخبار التوجيهي, MOE Jordan, تعليم',
-            coverImage: imageSrc || 'https://moe.gov.jo/sites/default/files/logo_1_2.png',
+            accentColor: '#3b82f6',
+            badgeLabel: 'المصدر الرسمي',
           });
         });
     }
@@ -185,7 +320,7 @@ export async function GET(request: NextRequest) {
     if (tawjihiXml) {
       const $ = cheerio.load(tawjihiXml, { xmlMode: true });
       $('item')
-        .slice(0, 8)
+        .slice(0, 5)
         .each((_, el) => {
           const titleAr = $(el).find('title').text().trim();
           const link = $(el).find('link').text().trim();
@@ -197,29 +332,18 @@ export async function GET(request: NextRequest) {
           const rawText = ($$('body').text() || $$('*').text()).replace(/\s+/g, ' ').trim();
           if (!isRelevantNews(titleAr, rawText)) return;
 
-          const excerptAr = `${titleAr} — المصدر: ${sourceName}`.slice(0, 170);
-          const slug = makeSlug('tawjihi-news', link);
-          const contentAr = `
-            <h2>${titleAr}</h2>
-            <p>${rawText || titleAr}</p>
-            <div style="margin-top: 24px; padding: 14px; background-color: rgba(234,88,12,0.08); border-radius: 10px; border-right: 4px solid #ea580c;">
-              <p style="margin: 0; font-size: 0.875rem; color: #94a3b8;">
-                المصدر: <a href="${link}" target="_blank" rel="noopener noreferrer" style="color: #fb923c;">${sourceName} — اقرأ الخبر كاملاً</a>
-              </p>
-            </div>
-          `;
-
-          articlesToCreate.push({
+          candidates.push({
             category: 'tawjihi',
-            slug,
+            slug: makeSlug('tawjihi-news', link),
             titleAr,
             titleEn: 'Jordan Tawjihi News Update',
-            contentAr,
-            contentEn: `<p>Tawjihi Jordan news update (${sourceName}): <a href="${link}" target="_blank" rel="noopener noreferrer">${titleAr}</a></p>`,
-            excerptAr,
-            excerptEn: `Tawjihi Jordan update from ${sourceName}.`,
+            link,
+            sourceName,
+            rssHtml: '',
+            rssImage: null,
             keywords: 'أخبار التوجيهي, توجيهي الأردن, الثانوية العامة, توجيهي هب',
-            coverImage: null,
+            accentColor: '#ea580c',
+            badgeLabel: 'أخبار التوجيهي',
           });
         });
     }
@@ -232,7 +356,7 @@ export async function GET(request: NextRequest) {
     if (btecXml) {
       const $ = cheerio.load(btecXml, { xmlMode: true });
       $('item')
-        .slice(0, 8)
+        .slice(0, 5)
         .each((_, el) => {
           const titleAr = $(el).find('title').text().trim();
           const link = $(el).find('link').text().trim();
@@ -244,61 +368,94 @@ export async function GET(request: NextRequest) {
           const rawText = ($$('body').text() || $$('*').text()).replace(/\s+/g, ' ').trim();
           if (!isRelevantNews(titleAr, rawText, true)) return;
 
-          const excerptAr = `${titleAr} — المصدر: ${sourceName}`.slice(0, 170);
-          const slug = makeSlug('btec-news', link);
-          const contentAr = `
-            <h2>${titleAr}</h2>
-            <p>${rawText || titleAr}</p>
-            <div style="margin-top: 24px; padding: 14px; background-color: rgba(16,185,129,0.08); border-radius: 10px; border-right: 4px solid #10b981;">
-              <p style="margin: 0; font-size: 0.875rem; color: #94a3b8;">
-                أخبار مسار BTEC المهني — المصدر: <a href="${link}" target="_blank" rel="noopener noreferrer" style="color: #34d399;">${sourceName}</a>
-              </p>
-            </div>
-          `;
-
-          articlesToCreate.push({
+          candidates.push({
             category: 'btec',
-            slug,
+            slug: makeSlug('btec-news', link),
             titleAr,
             titleEn: 'Jordan BTEC Vocational News Update',
-            contentAr,
-            contentEn: `<p>BTEC Jordan update (${sourceName}): <a href="${link}" target="_blank" rel="noopener noreferrer">${titleAr}</a></p>`,
-            excerptAr,
-            excerptEn: `BTEC Jordan vocational update from ${sourceName}.`,
+            link,
+            sourceName,
+            rssHtml: '',
+            rssImage: null,
             keywords: 'BTEC الأردن, التعليم المهني, بتيك, Pearson BTEC, توجيهي هب',
-            coverImage: null,
+            accentColor: '#10b981',
+            badgeLabel: 'أخبار مسار BTEC',
           });
         });
     }
 
-    for (const article of articlesToCreate) {
-      const exists = await prisma.blogPost.findFirst({
+    // Scrape full text & cover image in parallel for all candidates
+    const scrapedResults = await Promise.all(
+      candidates.map(async (c) => {
+        const scraped = await scrapeFullArticle(c.link);
+        return { candidate: c, scraped };
+      })
+    );
+
+    for (const { candidate, scraped } of scrapedResults) {
+      const bodyHtml =
+        scraped.paragraphs.length > 0
+          ? scraped.paragraphs.map((p) => `<p>${p}</p>`).join('\n')
+          : candidate.rssHtml
+            ? candidate.rssHtml
+            : `<p>${scraped.description || candidate.titleAr}</p>`;
+
+      const fullTextForExcerpt =
+        scraped.paragraphs[0] || scraped.description || candidate.titleAr;
+      const excerptAr =
+        fullTextForExcerpt.length > 170
+          ? fullTextForExcerpt.slice(0, 170) + '...'
+          : fullTextForExcerpt;
+
+      const coverImage = scraped.image || candidate.rssImage || '/og-image.webp';
+      const sourceHref = scraped.realUrl || candidate.link;
+
+      const contentAr = `
+        <h2>${candidate.titleAr}</h2>
+        ${bodyHtml}
+        <div style="margin-top: 24px; padding: 14px; background-color: rgba(255,255,255,0.04); border-radius: 10px; border-right: 4px solid ${candidate.accentColor};">
+          <p style="margin: 0; font-size: 0.875rem; color: #94a3b8;">
+            ${candidate.badgeLabel} — المصدر: <a href="${sourceHref}" target="_blank" rel="noopener noreferrer" style="color: ${candidate.accentColor};">${candidate.sourceName}</a>
+          </p>
+        </div>
+      `;
+
+      const existing = await prisma.blogPost.findFirst({
         where: {
-          OR: [{ slug: article.slug }, { titleAr: article.titleAr }],
+          OR: [{ slug: candidate.slug }, { titleAr: candidate.titleAr }],
         },
-        select: { id: true },
+        select: { id: true, coverImage: true, contentAr: true },
       });
 
-      if (!exists) {
+      if (!existing) {
         await prisma.blogPost.create({
           data: {
-            slug: article.slug,
-            titleAr: article.titleAr,
-            titleEn: article.titleEn,
-            contentAr: article.contentAr,
-            contentEn: article.contentEn,
-            excerptAr: article.excerptAr,
-            excerptEn: article.excerptEn,
-            keywords: article.keywords,
-            coverImage: article.coverImage,
+            slug: candidate.slug,
+            titleAr: candidate.titleAr,
+            titleEn: candidate.titleEn,
+            contentAr,
+            contentEn: `<p>${scraped.description || candidate.titleAr}</p><p><a href="${sourceHref}" target="_blank" rel="noopener noreferrer">Read full source (${candidate.sourceName})</a></p>`,
+            excerptAr,
+            excerptEn: `${candidate.sourceName} — ${candidate.titleEn}`,
+            keywords: candidate.keywords,
+            coverImage,
             authorId: admin.id,
             published: true,
           },
         });
         createdCount++;
-        if (article.category === 'moe') sourceStats.moe++;
-        if (article.category === 'tawjihi') sourceStats.tawjihi++;
-        if (article.category === 'btec') sourceStats.btec++;
+        sourceStats[candidate.category]++;
+      } else if (!existing.coverImage || existing.contentAr.length < 550) {
+        // Enrich previously imported headline-only posts with full content & image
+        await prisma.blogPost.update({
+          where: { id: existing.id },
+          data: {
+            contentAr,
+            excerptAr,
+            coverImage,
+          },
+        });
+        updatedCount++;
       } else {
         skippedCount++;
       }
@@ -307,13 +464,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       createdCount,
+      updatedCount,
       skippedCount,
       sources: sourceStats,
       messageAr:
-        createdCount > 0
-          ? `تم جلب ${createdCount} خبر جديد متعلق بالتوجيهي وBTEC (وزارة التربية: ${sourceStats.moe}، التوجيهي: ${sourceStats.tawjihi}، BTEC: ${sourceStats.btec}).`
-          : `الروبوت فحص جميع المصادر (${skippedCount} خبر موجود مسبقاً ولا توجد أخبار جديدة إضافية الآن).`,
-      message: `Fetched ${createdCount} new Tawjihi & BTEC articles (MOE: ${sourceStats.moe}, Tawjihi: ${sourceStats.tawjihi}, BTEC: ${sourceStats.btec}).`,
+        createdCount > 0 || updatedCount > 0
+          ? `تم جلب ${createdCount} خبر جديد وتحديث ${updatedCount} خبر بالمحتوى الكامل والصور (وزارة التربية: ${sourceStats.moe}، التوجيهي: ${sourceStats.tawjihi}، BTEC: ${sourceStats.btec}).`
+          : `جميع الأخبار محدثة بالفعل بالمحتوى الكامل والصور (${skippedCount} خبر).`,
+      message: `Fetched ${createdCount} new and enriched ${updatedCount} existing articles with full content and cover images.`,
     });
   } catch (error: any) {
     console.error('Cron job error:', error);
