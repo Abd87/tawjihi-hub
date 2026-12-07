@@ -21,7 +21,11 @@ export async function GET(request: Request) {
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json({ documents });
+    const safeDocuments = publishedOnly
+      ? documents.map((doc) => (doc.isLocked ? { ...doc, fileUrl: '' } : doc))
+      : documents;
+
+    return NextResponse.json({ documents: safeDocuments });
   } catch (error: any) {
     console.error('Fetch Library Documents Error:', error);
     return NextResponse.json({ error: 'Failed to fetch library documents' }, { status: 500 });
@@ -51,6 +55,8 @@ export async function POST(request: Request) {
         type: body.type,
         fileUrl: body.fileUrl,
         isPublished: body.isPublished !== undefined ? body.isPublished : true,
+        isLocked: Boolean(body.isLocked),
+        price: Number(body.price) || 0,
       }
     });
 

@@ -509,6 +509,8 @@ model LibraryDocument {
   fileUrl       String
   downloads     Int      @default(0)
   isPublished   Boolean  @default(true)
+  isLocked      Boolean  @default(false)
+  price         Float    @default(0)
   
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

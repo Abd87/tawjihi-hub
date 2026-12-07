@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { UploadCloud, BookOpen, Trash2, Plus, Loader2, FileText, CheckCircle, Link as LinkIcon, Download } from 'lucide-react';
+import { UploadCloud, BookOpen, Trash2, Plus, Loader2, FileText, CheckCircle, Link as LinkIcon, Download, Lock, Unlock } from 'lucide-react';
 
 export default function AdminLibraryPage() {
   const params = useParams();
@@ -26,6 +26,8 @@ export default function AdminLibraryPage() {
     subject: 'MATH',
     type: 'SUMMARY',
     externalUrl: '',
+    isLocked: false,
+    price: '0',
   });
 
   const fetchDocuments = async () => {
@@ -91,12 +93,66 @@ export default function AdminLibraryPage() {
       alert(isRtl ? 'تم الرفع بنجاح' : 'Uploaded successfully');
       setShowForm(false);
       setFile(null);
-      setFormData({ ...formData, titleAr: '', titleEn: '', externalUrl: '' });
+      setFormData({ ...formData, titleAr: '', titleEn: '', externalUrl: '', isLocked: false, price: '0' });
       fetchDocuments();
     } catch (err: any) {
       alert(err.message);
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleToggleLock = async (doc: any) => {
+    const nextLocked = !doc.isLocked;
+    let nextPrice = Number(doc.price) || 0;
+    if (nextLocked && nextPrice <= 0) {
+      const input = prompt(
+        isRtl ? 'أدخل سعر هذه الدوسية (بالدينار الأردني):' : 'Enter price for this locked document (JD):',
+        '5'
+      );
+      if (input === null) return;
+      nextPrice = Math.max(0, Number(input) || 0);
+    }
+    try {
+      const res = await fetch('/api/library/' + doc.id, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('token'),
+        },
+        body: JSON.stringify({ isLocked: nextLocked, price: nextPrice }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDocuments(docs => docs.map(d => (d.id === doc.id ? data.document : d)));
+      }
+    } catch {
+      alert(isRtl ? 'تعذّر تحديث حالة القفل' : 'Failed to update lock status');
+    }
+  };
+
+  const handleEditPrice = async (doc: any) => {
+    const input = prompt(
+      isRtl ? 'تعديل سعر الدوسية (بالدينار الأردني):' : 'Edit price (JD):',
+      String(doc.price || 0)
+    );
+    if (input === null) return;
+    const nextPrice = Math.max(0, Number(input) || 0);
+    try {
+      const res = await fetch('/api/library/' + doc.id, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('token'),
+        },
+        body: JSON.stringify({ price: nextPrice }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDocuments(docs => docs.map(d => (d.id === doc.id ? data.document : d)));
+      }
+    } catch {
+      alert(isRtl ? 'تعذّر تحديث السعر' : 'Failed to update price');
     }
   };
 
@@ -186,6 +242,32 @@ export default function AdminLibraryPage() {
                 </select>
               </div>
 
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-slate-300">{isRtl ? 'حالة التحميل والسعر' : 'Lock & Price'}</label>
+                <div className="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5">
+                  <label className="flex items-center gap-2 cursor-pointer text-sm font-bold text-slate-200 select-none">
+                    <input
+                      type="checkbox"
+                      checked={formData.isLocked}
+                      onChange={e => setFormData({ ...formData, isLocked: e.target.checked })}
+                      className="w-4 h-4 accent-amber-500 rounded"
+                    />
+                    <span>{isRtl ? 'قفل الملف (مدفوع)' : 'Lock (Paid)'}</span>
+                  </label>
+                  {formData.isLocked && (
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={formData.price}
+                      onChange={e => setFormData({ ...formData, price: e.target.value })}
+                      className="w-28 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white"
+                      placeholder={isRtl ? 'السعر (د.أ)' : 'Price (JD)'}
+                    />
+                  )}
+                </div>
+              </div>
+
               <div className="space-y-4 col-span-1 md:col-span-2">
                 <div className="flex gap-4 border-b border-slate-800 pb-2">
                   <button type="button" onClick={() => setUploadMethod('FILE')} className={`text-sm font-bold pb-2 border-b-2 transition-colors ${uploadMethod === 'FILE' ? 'border-brand-500 text-brand-400' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
@@ -245,6 +327,13 @@ export default function AdminLibraryPage() {
                       <Download className="w-3.5 h-3.5 text-brand-400" />
                       {(doc.downloads || 0).toLocaleString(isRtl ? 'ar-EG' : 'en-US')}
                     </span>
+                    <button
+                      onClick={() => handleToggleLock(doc)}
+                      className={`p-2 rounded-lg transition-colors ${doc.isLocked ? 'text-amber-400 bg-amber-500/10 hover:bg-amber-500/20' : 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'}`}
+                      title={doc.isLocked ? (isRtl ? 'مقفل — اضغط لفتحه مجاناً' : 'Locked — Click to unlock') : (isRtl ? 'مجاني — اضغط لقفله' : 'Free — Click to lock')}
+                    >
+                      {doc.isLocked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+                    </button>
                     <button onClick={() => handleDelete(doc.id)} className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -256,6 +345,19 @@ export default function AdminLibraryPage() {
                     <span className="bg-slate-800 text-slate-300 px-2 py-1 rounded-md">{doc.grade}</span>
                     <span className="bg-brand-500/10 text-brand-400 px-2 py-1 rounded-md">{doc.subject}</span>
                     <span className="bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-md">{doc.type}</span>
+                    {doc.isLocked ? (
+                      <button
+                        type="button"
+                        onClick={() => handleEditPrice(doc)}
+                        className="bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-1 rounded-md hover:bg-amber-500/25 transition-colors"
+                      >
+                        🔒 {doc.price || 0} {isRtl ? 'د.أ (تعديل)' : 'JD (Edit)'}
+                      </button>
+                    ) : (
+                      <span className="bg-slate-800 text-emerald-400 px-2 py-1 rounded-md">
+                        {isRtl ? 'مجاني' : 'Free'}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <a href={doc.fileUrl} target="_blank" rel="noreferrer" className="mt-auto text-center py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition-colors">

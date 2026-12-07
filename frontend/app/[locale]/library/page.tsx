@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { BookOpen, FileText, Search, Loader2, Download, X } from 'lucide-react';
+import { BookOpen, FileText, Search, Loader2, Download, X, Lock, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 
 export default function PublicLibraryPage() {
@@ -12,6 +12,7 @@ export default function PublicLibraryPage() {
 
   const [documents, setDocuments] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [lockedModalDoc, setLockedModalDoc] = useState<any | null>(null);
   
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -200,17 +201,34 @@ export default function PublicLibraryPage() {
                     <span className="bg-slate-800 text-slate-300 px-2 py-1 rounded-md">{GRADE_LABELS[doc.grade] || doc.grade}</span>
                     <span className="bg-indigo-500/10 text-indigo-400 px-2 py-1 rounded-md">{SUBJECT_LABELS[doc.subject] || doc.subject}</span>
                     <span className="bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-md">{TYPE_LABELS[doc.type] || doc.type}</span>
+                    {doc.isLocked && (
+                      <span className="bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-1 rounded-md inline-flex items-center gap-1">
+                        <Lock className="w-3 h-3" />
+                        {doc.price || 0} {isRtl ? 'د.أ' : 'JD'}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-col sm:flex-row items-center gap-3 mt-auto pt-4">
-                    <a 
-                      href={doc.fileUrl} 
-                      target="_blank" 
-                      rel="noreferrer" 
-                      onClick={() => handleDownload(doc.id)}
-                      className="flex-1 w-full text-center py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold rounded-xl transition-colors shadow-lg shadow-brand-500/20"
-                    >
-                      {isRtl ? 'تحميل' : 'Download'}
-                    </a>
+                    {doc.isLocked ? (
+                      <button
+                        type="button"
+                        onClick={() => setLockedModalDoc(doc)}
+                        className="flex-1 w-full text-center py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold rounded-xl transition-colors shadow-lg shadow-amber-500/20 inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Lock className="w-4 h-4" />
+                        <span>{isRtl ? 'مقفل — لشراء الدوسية' : 'Locked — Buy'}</span>
+                      </button>
+                    ) : (
+                      <a 
+                        href={doc.fileUrl} 
+                        target="_blank" 
+                        rel="noreferrer" 
+                        onClick={() => handleDownload(doc.id)}
+                        className="flex-1 w-full text-center py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold rounded-xl transition-colors shadow-lg shadow-brand-500/20"
+                      >
+                        {isRtl ? 'تحميل' : 'Download'}
+                      </a>
+                    )}
                     <Link
                       href={`/${locale}/library/${doc.id}`}
                       className="flex-1 w-full text-center py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold rounded-xl transition-colors"
@@ -225,6 +243,59 @@ export default function PublicLibraryPage() {
         </div>
 
       </div>
+
+      {/* Locked Document Purchase Modal */}
+      {lockedModalDoc && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-5">
+            <button
+              type="button"
+              onClick={() => setLockedModalDoc(null)}
+              className="absolute top-4 end-4 p-2 rounded-full bg-slate-800 text-slate-400 hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+              <Lock className="w-8 h-8" />
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xl font-black text-white">
+                {isRtl ? lockedModalDoc.titleAr : lockedModalDoc.titleEn}
+              </h3>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                {isRtl
+                  ? 'لشراء هذه الدوسية يرجى التواصل على الواتساب.'
+                  : 'To purchase this booklet, please contact us on WhatsApp.'}
+              </p>
+            </div>
+
+            <div className="py-3 px-4 rounded-2xl bg-slate-950 border border-slate-800 inline-flex items-center justify-center gap-2">
+              <span className="text-xs font-bold text-slate-400">
+                {isRtl ? 'ثمن الدوسية:' : 'Price:'}
+              </span>
+              <span className="text-lg font-black text-amber-400">
+                {lockedModalDoc.price || 0} {isRtl ? 'دينار أردني' : 'JD'}
+              </span>
+            </div>
+
+            <a
+              href={`https://wa.me/962790881392?text=${encodeURIComponent(
+                isRtl
+                  ? `مرحباً، أرغب بشراء الدوسية: ${lockedModalDoc.titleAr} (السعر: ${lockedModalDoc.price || 0} دينار أردني)`
+                  : `Hello, I would like to purchase: ${lockedModalDoc.titleEn} (Price: ${lockedModalDoc.price || 0} JD)`
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition-all"
+            >
+              <MessageCircle className="w-5 h-5" />
+              <span>{isRtl ? 'تواصل عبر واتساب للشراء' : 'Buy via WhatsApp'}</span>
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

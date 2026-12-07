@@ -6,6 +6,19 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+    const existing = await prisma.libraryDocument.findUnique({
+      where: { id: params.id },
+      select: { id: true, isLocked: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Document not found' }, { status: 404 });
+    }
+
+    if (existing.isLocked) {
+      return NextResponse.json({ error: 'Document is locked' }, { status: 403 });
+    }
+
     const updated = await prisma.libraryDocument.update({
       where: { id: params.id },
       data: { downloads: { increment: 1 } },

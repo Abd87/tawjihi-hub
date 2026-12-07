@@ -84,8 +84,11 @@ export default async function DocumentSharePage({ params }: { params: { id: stri
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-center gap-4">
             <ClientDownloadButton
               docId={doc.id}
-              fileUrl={doc.fileUrl}
+              fileUrl={doc.isLocked ? '' : doc.fileUrl}
+              title={isRtl ? doc.titleAr : doc.titleEn}
               initialDownloads={doc.downloads || 0}
+              isLocked={doc.isLocked}
+              price={doc.price || 0}
               isRtl={isRtl}
             />
             
