@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({ documents });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Fetch Library Documents Error:', error);
     return NextResponse.json({ error: 'Failed to fetch library documents' }, { status: 500 });
   }
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(document);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Create Library Document Error:', error);
     return NextResponse.json({ error: 'Failed to create library document', details: error.message || String(error) }, { status: 500 });
   }

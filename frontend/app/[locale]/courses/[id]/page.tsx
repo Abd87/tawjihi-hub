@@ -88,6 +88,7 @@ interface Course {
   teacherNameAr: string;
   teacherNameEn: string;
   thumbnailUrl: string;
+  discussionGroupLink?: string | null;
   coverImage?: string;
   published: boolean;
   locked: boolean;
@@ -254,7 +255,7 @@ export default function CourseSyllabusPage() {
   }
 
   // Intercept Vocab BTEC Course
-  if (courseId === 'vocab-btec') {
+  if (courseId === 'vocab-btec' && course) {
     if (course.locked) {
       return (
         <div className="min-h-screen bg-[#020617] flex flex-col items-center justify-center text-center px-4">

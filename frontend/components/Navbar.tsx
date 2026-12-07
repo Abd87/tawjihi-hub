@@ -40,7 +40,7 @@ export default function Navbar() {
   
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<{ nameAr: string; role: string; isMasterAdmin?: boolean } | null>(null);
+  const [user, setUser] = useState<{ nameAr: string; nameEn?: string; role: string; isMasterAdmin?: boolean } | null>(null);
   const [switchingRole, setSwitchingRole] = useState(false);
 
   useEffect(() => {

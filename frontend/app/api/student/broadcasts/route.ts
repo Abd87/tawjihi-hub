@@ -23,11 +23,13 @@ export async function GET(request: Request) {
         const decoded = jwt.verify(token, process.env.JWT_SECRET) as any;
         studentId = decoded.userId;
 
-        const enrollments = await prisma.enrollment.findMany({
-          where: { userId: studentId },
-          select: { courseId: true },
-        });
-        courseIds = enrollments.map((e) => e.courseId);
+        if (studentId) {
+          const enrollments = await prisma.enrollment.findMany({
+            where: { studentId },
+            select: { courseId: true },
+          });
+          courseIds = enrollments.map((e) => e.courseId);
+        }
       } catch (e) {
         // Token invalid
       }

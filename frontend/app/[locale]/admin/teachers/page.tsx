@@ -819,7 +819,7 @@ export default function AdminTeachersPage() {
 /* ─── TField: reusable input for teacher form ───────────────────────────── */
 function TField({ label, value, onChange, placeholder, dir, type = 'text' }: {
   label: string; value: string; onChange: (v: string) => void;
-  placeholder: string; dir?: string; type?: string;
+  placeholder?: string; dir?: string; type?: string;
 }) {
   return (
     <div className="space-y-1.5">

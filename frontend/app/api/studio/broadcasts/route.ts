@@ -50,7 +50,7 @@ export async function GET(request: Request) {
           });
           const courseIds = teacherCourses.map((c) => c.id);
           const enrollments = await prisma.enrollment.groupBy({
-            by: ['userId'],
+            by: ['studentId'],
             where: { courseId: { in: courseIds } },
           });
           recipientCount = enrollments.length;

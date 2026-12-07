@@ -88,19 +88,6 @@ export default function LoginPage() {
     } catch {
       // ignore JSON errors
     }
-
-    // 2) Hardcoded fallbacks
-    const match = OFFLINE_ACCOUNTS.find(
-      (a) => a.email === e && a.password === p
-    );
-    if (match) {
-      const payload = { ...match.user };
-      const stringified = JSON.stringify(payload);
-      const base64 = window.btoa(unescape(encodeURIComponent(stringified)));
-      const token = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${base64}.mock-signature`;
-      return { user: payload as Record<string, unknown>, token };
-    }
-
     return null;
   }
 

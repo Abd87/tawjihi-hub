@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import jwt from 'jsonwebtoken';
 
-async function checkAdmin(request: Request) {
+async function checkAdmin(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
   if (!token) return null;
   try {
@@ -15,7 +15,7 @@ async function checkAdmin(request: Request) {
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   const admin = await checkAdmin(request);
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 

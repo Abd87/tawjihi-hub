@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+// @ts-ignore - katex auto-render has no bundled .d.ts
 import renderMathInElement from 'katex/dist/contrib/auto-render';
 import { useTranslatableText } from '@/hooks/useTranslatableText';
 

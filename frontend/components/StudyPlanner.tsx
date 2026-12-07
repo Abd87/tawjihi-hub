@@ -55,7 +55,7 @@ export default function StudyPlanner({ courses = [], isRtl, user }: StudyPlanner
     daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   }
 
-  const lessonsPerDay = daysRemaining > 0 ? (remainingLessons / daysRemaining).toFixed(1) : 0;
+  const lessonsPerDay = daysRemaining > 0 ? Number((remainingLessons / daysRemaining).toFixed(1)) : 0;
   
   // Is it valid?
   const isValidDate = daysRemaining > 0;

@@ -30,7 +30,7 @@ export default function ClientShareButtons({ docId, title, isRtl }: { docId: str
 
   return (
     <div className="flex items-center gap-2">
-      {typeof window !== 'undefined' && navigator.share && (
+      {typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'share' in navigator && (
         <button 
           onClick={handleNativeShare}
           className="p-4 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-2xl font-bold transition-all shadow-lg"

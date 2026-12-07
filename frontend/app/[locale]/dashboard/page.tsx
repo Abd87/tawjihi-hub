@@ -79,6 +79,7 @@ interface Course {
   semester?: 1 | 2;
   track?: string;
   published?: boolean;
+  discussionGroupLink?: string;
 }
 
 export default function DashboardPage() {

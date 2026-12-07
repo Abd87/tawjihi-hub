@@ -255,7 +255,7 @@ export default function WhiteboardInner({
             tempCanvas.height = viewport.height;
             tempCanvas.width = viewport.width;
             
-            await page.render({ canvasContext: context, viewport: viewport }).promise;
+            await page.render({ canvasContext: context, viewport: viewport, canvas: tempCanvas }).promise;
             
             const dataUrl = tempCanvas.toDataURL('image/png');
             
