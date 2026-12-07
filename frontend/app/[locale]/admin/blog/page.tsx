@@ -12,6 +12,7 @@ export default function AdminBlogPage({ params: { locale } }: { params: { locale
   const [editingPost, setEditingPost] = useState<any>(null);
   const [isRunningBot, setIsRunningBot] = useState(false);
   const [botMessage, setBotMessage] = useState('');
+  const [botError, setBotError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -30,13 +31,25 @@ export default function AdminBlogPage({ params: { locale } }: { params: { locale
   const handleRunBot = async () => {
     setIsRunningBot(true);
     setBotMessage('');
+    setBotError('');
     try {
-      const res = await fetch('/api/cron/news');
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch('/api/cron/news', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       const data = await res.json();
-      setBotMessage(data.message || 'Bot finished successfully!');
+      if (!res.ok) {
+        setBotError(data.error || (isRtl ? 'تعذّر تشغيل روبوت الأخبار.' : 'Failed to run news bot.'));
+        return;
+      }
+      setBotMessage(
+        isRtl
+          ? data.messageAr || data.message || 'تم تشغيل الروبوت بنجاح!'
+          : data.message || 'Bot finished successfully!'
+      );
       fetchPosts();
     } catch (error) {
-      setBotMessage('Error running bot.');
+      setBotError(isRtl ? 'حدث خطأ أثناء تشغيل الروبوت.' : 'Error running bot.');
     } finally {
       setIsRunningBot(false);
     }
@@ -104,6 +117,11 @@ export default function AdminBlogPage({ params: { locale } }: { params: { locale
       {botMessage && (
         <div className="mb-6 p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl font-medium">
           {botMessage}
+        </div>
+      )}
+      {botError && (
+        <div className="mb-6 p-4 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl font-medium">
+          {botError}
         </div>
       )}
 
