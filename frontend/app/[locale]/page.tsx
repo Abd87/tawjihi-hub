@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar';
 import PromoPopup from '@/components/PromoPopup';
 import HeroVideoBackground from '@/components/HeroVideoBackground';
 import HomeHeroActions from '@/components/HomeHeroActions';
+import TypingHeroTitle from '@/components/TypingHeroTitle';
 import { Link } from '@/i18n/routing';
 import prisma from '@/lib/prisma';
 import { 
@@ -96,14 +97,11 @@ export default async function HomePage({ params: { locale } }: PageProps) {
         </div>
 
         {/* Dynamic Typography Main Header */}
-        <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight text-white max-w-4xl leading-tight">
-          {t('hero.titleFirst')}{' '}
-          <span className="bg-gradient-to-r from-brand-400 via-brand-500 to-amber-500 bg-clip-text text-transparent drop-shadow-sm">
-            {t('hero.titleGradient')}
-          </span>
-          <br />
-          <span className="text-slate-100">{t('hero.titleSecond')}</span>
-        </h1>
+        <TypingHeroTitle
+          titleFirst={t('hero.titleFirst')}
+          titleGradient={t('hero.titleGradient')}
+          titleSecond={t('hero.titleSecond')}
+        />
 
         {/* Subtitle */}
         <p className="mt-6 text-base sm:text-lg md:text-xl text-slate-400 max-w-2xl leading-relaxed">

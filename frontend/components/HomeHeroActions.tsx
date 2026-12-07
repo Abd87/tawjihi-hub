@@ -100,7 +100,7 @@ export default function HomeHeroActions({ locale }: HomeHeroActionsProps) {
             className="group inline-flex items-center justify-center gap-2.5 w-full sm:w-auto min-w-[230px] px-7 py-4 rounded-2xl text-base font-extrabold text-white bg-gradient-to-r from-brand-500 to-amber-600 hover:from-brand-600 hover:to-amber-700 shadow-xl shadow-brand-500/25 hover:shadow-brand-500/40 transition-all duration-300"
           >
             <UserPlus className="w-5 h-5" />
-            <span>{isRtl ? 'إنشاء حساب جديد (Sign Up)' : 'Create Free Account'}</span>
+            <span>{isRtl ? 'إنشاء حساب جديد' : 'Create Free Account'}</span>
             <ForwardArrow className="w-4 h-4 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
           </Link>
 
@@ -109,7 +109,7 @@ export default function HomeHeroActions({ locale }: HomeHeroActionsProps) {
             className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto min-w-[210px] px-7 py-4 rounded-2xl text-base font-bold text-white border border-slate-700 bg-slate-900/70 hover:bg-slate-800/90 hover:border-brand-500/50 transition-all duration-300"
           >
             <LogIn className="w-5 h-5 text-brand-400" />
-            <span>{isRtl ? 'تسجيل الدخول (Log In)' : 'Sign In'}</span>
+            <span>{isRtl ? 'تسجيل الدخول' : 'Sign In'}</span>
           </Link>
         </div>
       )}
