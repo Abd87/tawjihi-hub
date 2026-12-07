@@ -4,6 +4,7 @@ import { unstable_setRequestLocale } from 'next-intl/server';
 import Navbar from '@/components/Navbar';
 import PromoPopup from '@/components/PromoPopup';
 import HeroVideoBackground from '@/components/HeroVideoBackground';
+import HomeHeroActions from '@/components/HomeHeroActions';
 import { Link } from '@/i18n/routing';
 import prisma from '@/lib/prisma';
 import { 
@@ -109,42 +110,8 @@ export default async function HomePage({ params: { locale } }: PageProps) {
           {t('hero.subtitle')}
         </p>
 
-        {/* Hero Actions */}
-        <div className="mt-10 flex flex-col sm:flex-row items-center gap-4.5 w-full sm:w-auto">
-          <a
-            href="#tracks-section"
-            className="group inline-flex items-center justify-center gap-2 w-full sm:w-60 px-6 py-4 rounded-xl text-base font-bold text-white bg-gradient-to-r from-brand-500 to-amber-600 hover:from-brand-600 hover:to-amber-700 shadow-xl shadow-brand-500/20 hover:shadow-brand-500/30 transition-all duration-300"
-          >
-            <span>{t('hero.ctaPrimary')}</span>
-            {renderForwardArrow()}
-          </a>
-          <a
-            href="#features-section"
-            className="inline-flex items-center justify-center w-full sm:w-60 px-6 py-4 rounded-xl text-base font-semibold text-slate-300 hover:text-white border border-slate-800 bg-slate-900/40 hover:bg-slate-900/80 transition-all duration-300"
-          >
-            {t('hero.ctaSecondary')}
-          </a>
-        </div>
-
-        {/* Platform Stat Badges */}
-        <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl w-full border-t border-slate-900 pt-10">
-          <div className="flex flex-col items-center">
-            <span className="text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">4K Ultra HD</span>
-            <span className="text-xs text-slate-500 mt-1">{t('features.videoTitle')}</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <span className="text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">100% Pearson</span>
-            <span className="text-xs text-slate-500 mt-1">{t('features.pdfTitle')}</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <span className="text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">CEFR Std</span>
-            <span className="text-xs text-slate-500 mt-1">{t('features.quizTitle')}</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <span className="text-3xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">12th Grade Only</span>
-            <span className="text-xs text-slate-500 mt-1">Focus & Specialization</span>
-          </div>
-        </div>
+        {/* Hero Actions & 3-Step Quick Start */}
+        <HomeHeroActions locale={locale} />
 
       </section>
 

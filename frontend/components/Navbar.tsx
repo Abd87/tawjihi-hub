@@ -182,7 +182,7 @@ export default function Navbar() {
               <span>{currentLocale === 'ar' ? 'English' : 'العربية'}</span>
             </button>
             {isHome && !user && (
-              <div className="hidden sm:flex items-center gap-3 ml-2">
+              <div className="flex items-center gap-1.5 sm:gap-3 ml-2">
                 <Link href="/login" className="text-xs font-bold text-slate-300 hover:text-white transition-colors px-3.5 py-2">
                   {t('login') || (currentLocale === 'ar' ? 'تسجيل الدخول' : 'Log In')}
                 </Link>
