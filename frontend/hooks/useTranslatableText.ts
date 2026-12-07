@@ -1,123 +1,253 @@
-﻿import { useEffect, useState, useRef, useCallback } from 'react';
+﻿import { useEffect, useState, useRef } from 'react';
 
-// Global dictionary cache
+// Global dictionary & runtime translation caches (shared across all components)
 let dictionaryCache: Record<string, string> | null = null;
-let fetchPromise: Promise<Record<string, string>> | null = null;
+let dictFetchPromise: Promise<Record<string, string>> | null = null;
+const runtimeCache = new Map<string, string>();
+const pendingRequests = new Map<string, Promise<string | null>>();
 
-export function useTranslatableText(containerRef: React.RefObject<HTMLElement | null>, html: string, enabled: boolean = true) {
-  const [tooltip, setTooltip] = useState<{ text: string, x: number, y: number, visible: boolean }>({ text: '', x: 0, y: 0, visible: false });
+const LS_CACHE_KEY = 'tawjihi_trans_cache_v1';
+let lsLoaded = false;
+
+function loadLocalStorageCache() {
+  if (lsLoaded || typeof window === 'undefined') return;
+  lsLoaded = true;
+  try {
+    const raw = localStorage.getItem(LS_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, string>;
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'string' && v) runtimeCache.set(k, v);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function saveToLocalStorageCache(key: string, translation: string) {
+  runtimeCache.set(key, translation);
+  if (typeof window === 'undefined') return;
+  try {
+    const existingRaw = localStorage.getItem(LS_CACHE_KEY);
+    const obj: Record<string, string> = existingRaw ? JSON.parse(existingRaw) : {};
+    const keys = Object.keys(obj);
+    if (keys.length > 500) {
+      // Keep cache bounded
+      for (let i = 0; i < 100; i++) delete obj[keys[i]];
+    }
+    obj[key] = translation;
+    localStorage.setItem(LS_CACHE_KEY, JSON.stringify(obj));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+async function getDictionary(): Promise<Record<string, string>> {
+  if (dictionaryCache) return dictionaryCache;
+  if (dictFetchPromise) return dictFetchPromise;
+
+  dictFetchPromise = fetch('/dictionary.json')
+    .then((res) => (res.ok ? res.json() : {}))
+    .then((data) => {
+      dictionaryCache = data || {};
+      return dictionaryCache!;
+    })
+    .catch(() => {
+      dictionaryCache = {};
+      return {};
+    });
+
+  return dictFetchPromise;
+}
+
+async function resolveTranslation(word: string): Promise<string | null> {
+  const key = word.toLowerCase().trim();
+  if (!key) return null;
+
+  loadLocalStorageCache();
+
+  // 1. Instant runtime / localStorage cache hit
+  const memHit = runtimeCache.get(key);
+  if (memHit) return memHit;
+
+  // 2. Instant static dictionary hit
+  const dict = await getDictionary();
+  const dictHit = dict[key];
+  if (dictHit) {
+    runtimeCache.set(key, dictHit);
+    return dictHit;
+  }
+
+  // 3. Deduplicate concurrent requests for the same word/phrase
+  if (pendingRequests.has(key)) {
+    return pendingRequests.get(key)!;
+  }
+
+  const reqPromise = (async (): Promise<string | null> => {
+    try {
+      // Try DB cache with a short timeout so slow DB cold-starts never block the user
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 1500);
+      try {
+        const res = await fetch(`/api/translate?word=${encodeURIComponent(word)}`, {
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.translation) {
+            saveToLocalStorageCache(key, data.translation);
+            return data.translation;
+          }
+        }
+      } catch {
+        clearTimeout(timer);
+      }
+
+      // Fallback directly to Google Translate from client
+      const gtUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${encodeURIComponent(word)}`;
+      const gtRes = await fetch(gtUrl);
+      if (!gtRes.ok) return null;
+      const gtData = await gtRes.json();
+
+      if (gtData && Array.isArray(gtData[0])) {
+        const translation = gtData[0].map((segment: any) => segment[0]).join('').trim();
+        if (translation) {
+          saveToLocalStorageCache(key, translation);
+          // Persist to DB cache in background
+          fetch('/api/translate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ word, translation }),
+          }).catch(() => {});
+          return translation;
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      pendingRequests.delete(key);
+    }
+  })();
+
+  pendingRequests.set(key, reqPromise);
+  return reqPromise;
+}
+
+export function useTranslatableText(
+  containerRef: React.RefObject<HTMLElement | null>,
+  html: string,
+  enabled: boolean = true
+) {
+  const [tooltip, setTooltip] = useState<{
+    text: string;
+    x: number;
+    y: number;
+    visible: boolean;
+  }>({ text: '', x: 0, y: 0, visible: false });
   const hoveredElement = useRef<HTMLElement | null>(null);
-  
+
   // Clear tooltip when HTML changes (like moving to the next question)
   useEffect(() => {
-    setTooltip(prev => ({ ...prev, visible: false }));
+    setTooltip((prev) => (prev.visible ? { ...prev, visible: false } : prev));
     hoveredElement.current = null;
   }, [html]);
 
   useEffect(() => {
     if (!enabled) return;
 
-    const fetchDict = async () => {
-      if (dictionaryCache) return dictionaryCache;
-      if (fetchPromise) return fetchPromise;
-      
-      fetchPromise = fetch('/dictionary.json').then(res => res.json()).then(data => {
-        dictionaryCache = data;
-        return data;
-      }).catch(e => {
-        console.error('Failed to load dictionary:', e);
-        return {};
-      });
-      return fetchPromise;
-    };
+    loadLocalStorageCache();
+    getDictionary();
 
-    fetchDict();
-
-    if (!containerRef.current) return;
     const container = containerRef.current;
-    let timeoutId: any;
+    if (!container) return;
+
+    let hoverTimer: ReturnType<typeof setTimeout> | null = null;
+    let domTimer: ReturnType<typeof setTimeout> | null = null;
+    let isTouch = false;
+
+    const showTooltipForElement = (spanTarget: HTMLElement, text: string) => {
+      if (!text || hoveredElement.current !== spanTarget) return;
+      const rect = spanTarget.getBoundingClientRect();
+      setTooltip({
+        text,
+        x: rect.left + rect.width / 2,
+        y: rect.top,
+        visible: true,
+      });
+    };
 
     const fetchAndShowTranslation = async (spanTarget: HTMLElement) => {
       const word = spanTarget.getAttribute('data-word');
       if (!word) return;
-      
-      hoveredElement.current = spanTarget;
-      
-      const dict = await fetchDict();
-      let translation = dict[word.toLowerCase()];
-      
-      if (!translation) {
-         if (dict[word.toLowerCase()] === null) return; 
 
-         try {
-           // 1. Try fetching from our DB cache first
-           let res = await fetch(`/api/translate?word=${encodeURIComponent(word)}`);
-           let data = await res.json();
-           
-           if (res.ok && data && data.translation) {
-             translation = data.translation;
-             dict[word.toLowerCase()] = translation; // cache it locally
-           } else {
-             // 2. If not in DB, fallback to Google Translate directly from client IP
-             const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${encodeURIComponent(word)}`;
-             res = await fetch(url);
-             if (!res.ok) throw new Error('API Rate Limit from Client');
-             data = await res.json();
-             
-             if (data && Array.isArray(data[0])) {
-               translation = data[0].map((segment: any) => segment[0]).join('');
-               dict[word.toLowerCase()] = translation;
-               
-               // 3. Post back to our DB to save it for others
-               fetch('/api/translate', {
-                 method: 'POST',
-                 headers: { 'Content-Type': 'application/json' },
-                 body: JSON.stringify({ word, translation })
-               }).catch(e => console.error('Failed to save to DB cache', e));
-             }
-           }
-         } catch(err) {
-           console.error('Translation fallback failed', err);
-         }
+      hoveredElement.current = spanTarget;
+
+      // Fast synchronous check for already-cached words (0ms latency)
+      const key = word.toLowerCase().trim();
+      const instant = runtimeCache.get(key) || dictionaryCache?.[key];
+      if (instant) {
+        showTooltipForElement(spanTarget, instant);
+        return;
       }
 
-      if (translation && hoveredElement.current === spanTarget) {
-        const rect = spanTarget.getBoundingClientRect();
-        setTooltip({
-          text: translation,
-          x: rect.left + (rect.width / 2),
-          y: rect.top, // position above the word
-          visible: true
-        });
+      const translation = await resolveTranslation(word);
+      if (translation) {
+        showTooltipForElement(spanTarget, translation);
       }
     };
 
-    let isTouch = false;
-
-    const handleMouseOver = async (e: MouseEvent) => {
+    const handleMouseOver = (e: MouseEvent) => {
       if (isTouch) return;
-      const target = e.target as HTMLElement;
-      const spanTarget = target.closest('.translatable-word') as HTMLElement;
-      if (spanTarget) {
-        hoveredElement.current = spanTarget;
-        
-        // Wait for 250ms (hover intent)
-        await new Promise(resolve => setTimeout(resolve, 250));
-        
-        if (hoveredElement.current !== spanTarget) return;
-        
-        await fetchAndShowTranslation(spanTarget);
+      const target = e.target as HTMLElement | null;
+      const spanTarget = target?.closest('.translatable-word') as HTMLElement | null;
+      if (!spanTarget) return;
+
+      // Cancel any previous pending hover timer cleanly
+      if (hoverTimer) {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
       }
+
+      hoveredElement.current = spanTarget;
+
+      // If cached, show immediately; otherwise brief 60ms hover-intent delay
+      const word = spanTarget.getAttribute('data-word');
+      const key = word?.toLowerCase().trim() || '';
+      const instant = key ? runtimeCache.get(key) || dictionaryCache?.[key] : null;
+      if (instant) {
+        showTooltipForElement(spanTarget, instant);
+        return;
+      }
+
+      hoverTimer = setTimeout(() => {
+        hoverTimer = null;
+        if (hoveredElement.current === spanTarget) {
+          fetchAndShowTranslation(spanTarget);
+        }
+      }, 60);
     };
 
     const handleMouseOut = (e: MouseEvent) => {
       if (isTouch) return;
-      const target = e.target as HTMLElement;
-      const spanTarget = target.closest('.translatable-word') as HTMLElement;
-      
-      if (spanTarget && hoveredElement.current === spanTarget) {
+      const target = e.target as HTMLElement | null;
+      const spanTarget = target?.closest('.translatable-word') as HTMLElement | null;
+      if (!spanTarget) return;
+
+      // Ignore mouseout if moving into a child inside the same spanTarget
+      const related = e.relatedTarget as Node | null;
+      if (related && spanTarget.contains(related)) return;
+
+      if (hoverTimer) {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
+      }
+
+      if (hoveredElement.current === spanTarget) {
         hoveredElement.current = null;
-        setTooltip(prev => ({ ...prev, visible: false }));
+        setTooltip((prev) => (prev.visible ? { ...prev, visible: false } : prev));
       }
     };
 
@@ -125,44 +255,47 @@ export function useTranslatableText(containerRef: React.RefObject<HTMLElement | 
       if (e.type === 'touchstart') {
         isTouch = true;
       }
-      const target = e.target as HTMLElement;
-      const spanTarget = target.closest('.translatable-word') as HTMLElement;
-      
+      const target = e.target as HTMLElement | null;
+      const spanTarget = target?.closest('.translatable-word') as HTMLElement | null;
+
       if (spanTarget) {
-        // Immediately fetch and show on tap, no hover intent delay needed
         fetchAndShowTranslation(spanTarget);
       } else {
-        // Tapped outside, dismiss tooltip
+        if (hoverTimer) {
+          clearTimeout(hoverTimer);
+          hoverTimer = null;
+        }
         hoveredElement.current = null;
-        setTooltip(prev => ({ ...prev, visible: false }));
+        setTooltip((prev) => (prev.visible ? { ...prev, visible: false } : prev));
       }
     };
 
-    // Global listener to dismiss tooltip when tapping anywhere outside
+    // Always attach event listeners immediately (never gated behind data-translated!)
+    container.addEventListener('mouseover', handleMouseOver);
+    container.addEventListener('mouseout', handleMouseOut);
     document.addEventListener('click', handleTouchOrClick);
     document.addEventListener('touchstart', handleTouchOrClick, { passive: true });
 
-    // We need to wait for MathRenderer to finish rendering HTML (KaTeX).
-    timeoutId = setTimeout(() => {
+    const wrapTranslatableWords = () => {
       if (!container) return;
-      
-      if (container.hasAttribute('data-translated')) return;
-      
+      // Only skip if we already wrapped words inside this current DOM
+      if (container.hasAttribute('data-translated') && container.querySelector('.translatable-word')) {
+        return;
+      }
+
       const walkDOM = (node: Node) => {
         if (node.nodeType === Node.ELEMENT_NODE) {
           const el = node as HTMLElement;
-          // Ignore katex math elements, ignore already wrapped words
           if (el.classList.contains('katex') || el.classList.contains('translatable-word')) return;
-          
+
           const children = Array.from(el.childNodes);
           for (let i = 0; i < children.length; i++) {
             walkDOM(children[i]);
           }
         } else if (node.nodeType === Node.TEXT_NODE) {
           const text = node.nodeValue || '';
-          if (!/[a-zA-Z]/.test(text)) return; // Only process text with English letters
+          if (!/[a-zA-Z]/.test(text)) return;
 
-          // Extract leading and trailing whitespace to avoid highlighting spaces
           const match = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
           if (!match) return;
           const [, leading, coreText, trailing] = match;
@@ -170,14 +303,14 @@ export function useTranslatableText(containerRef: React.RefObject<HTMLElement | 
           if (!coreText || !/[a-zA-Z]/.test(coreText)) return;
 
           const fragment = document.createDocumentFragment();
-          
+
           if (leading) {
             fragment.appendChild(document.createTextNode(leading));
           }
 
           const span = document.createElement('span');
-          // 'inline' instead of 'inline-block' so it wraps lines naturally
-          span.className = 'translatable-word cursor-pointer hover:bg-amber-500/20 hover:text-amber-500 rounded px-0.5 transition-colors select-none';
+          span.className =
+            'translatable-word cursor-pointer hover:bg-amber-500/20 hover:text-amber-500 rounded px-0.5 transition-colors select-none';
           span.setAttribute('data-word', coreText);
           span.textContent = coreText;
           fragment.appendChild(span);
@@ -189,17 +322,17 @@ export function useTranslatableText(containerRef: React.RefObject<HTMLElement | 
           node.parentNode?.replaceChild(fragment, node);
         }
       };
-      
+
       walkDOM(container);
       container.setAttribute('data-translated', 'true');
-      
-      // Event delegation
-      container.addEventListener('mouseover', handleMouseOver);
-      container.addEventListener('mouseout', handleMouseOut);
-    }, 150);
+    };
+
+    // Run shortly after MathRenderer finishes KaTeX rendering
+    domTimer = setTimeout(wrapTranslatableWords, 20);
 
     return () => {
-      clearTimeout(timeoutId);
+      if (hoverTimer) clearTimeout(hoverTimer);
+      if (domTimer) clearTimeout(domTimer);
       container.removeEventListener('mouseover', handleMouseOver);
       container.removeEventListener('mouseout', handleMouseOut);
       document.removeEventListener('click', handleTouchOrClick);
