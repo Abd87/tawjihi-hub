@@ -26,7 +26,9 @@ import {
   ChevronDown,
   UserCheck,
   Award,
-  Ticket
+  Ticket,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -42,6 +44,25 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState<{ nameAr: string; nameEn?: string; role: string; isMasterAdmin?: boolean } | null>(null);
   const [switchingRole, setSwitchingRole] = useState(false);
+  const [isLightMode, setIsLightMode] = useState(false);
+
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem('tawjihi_theme');
+      const light = savedTheme === 'light';
+      setIsLightMode(light);
+      document.documentElement.classList.toggle('light-theme', light);
+    } catch {}
+  }, []);
+
+  const toggleTheme = () => {
+    const nextLight = !isLightMode;
+    setIsLightMode(nextLight);
+    try {
+      localStorage.setItem('tawjihi_theme', nextLight ? 'light' : 'dark');
+      document.documentElement.classList.toggle('light-theme', nextLight);
+    } catch {}
+  };
 
   useEffect(() => {
     const checkUser = () => {
@@ -173,7 +194,15 @@ export default function Navbar() {
           <Link href="/" className="flex items-center gap-2.5">
             <Image src="/logo.svg" alt="Tawjihi Hub Logo" width={256} height={96} sizes="(max-width: 640px) 140px, 200px" className="h-16 sm:h-20 w-auto object-contain drop-shadow-md" priority />
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl border border-slate-800 bg-slate-900/60 text-amber-400 hover:text-amber-300 hover:border-slate-700 transition-all"
+              title={isLightMode ? (currentLocale === 'ar' ? 'الوضع الليلي' : 'Dark Mode') : (currentLocale === 'ar' ? 'الوضع النهاري' : 'Light Mode')}
+              aria-label="Toggle theme"
+            >
+              {isLightMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
             <button
               onClick={toggleLanguage}
               className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white hover:border-slate-600 transition-all text-xs font-semibold"
@@ -352,6 +381,14 @@ export default function Navbar() {
           {/* Desktop Action Controls */}
           <div className="hidden md:flex items-center gap-3">
             <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl border border-slate-800 bg-slate-900/60 text-amber-400 hover:text-amber-300 hover:border-slate-700 transition-all"
+              title={isLightMode ? (currentLocale === 'ar' ? 'الوضع الليلي' : 'Dark Mode') : (currentLocale === 'ar' ? 'الوضع النهاري' : 'Light Mode')}
+              aria-label="Toggle theme"
+            >
+              {isLightMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
+            <button
               onClick={toggleLanguage}
               className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white hover:border-slate-700 transition-all text-xs font-bold"
               aria-label="Toggle language"
@@ -431,8 +468,16 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile: Language + Hamburger */}
-          <div className="flex md:hidden items-center gap-3">
+          {/* Mobile: Theme + Language + Hamburger */}
+          <div className="flex md:hidden items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl border border-slate-800 bg-slate-900/60 text-amber-400 hover:text-amber-300 hover:border-slate-700 transition-all"
+              title={isLightMode ? (currentLocale === 'ar' ? 'الوضع الليلي' : 'Dark Mode') : (currentLocale === 'ar' ? 'الوضع النهاري' : 'Light Mode')}
+              aria-label="Toggle theme"
+            >
+              {isLightMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
             <button
               onClick={toggleLanguage}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-800 bg-slate-900/60 text-slate-300 text-xs font-bold"

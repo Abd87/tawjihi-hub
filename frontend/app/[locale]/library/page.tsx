@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { BookOpen, FileText, Search, Loader2, Download, ArrowRight, ArrowLeft } from 'lucide-react';
+import { BookOpen, FileText, Search, Loader2, Download, X } from 'lucide-react';
 import Link from 'next/link';
 
 export default function PublicLibraryPage() {
@@ -14,6 +14,7 @@ export default function PublicLibraryPage() {
   const [isLoading, setIsLoading] = useState(true);
   
   // Filters
+  const [searchQuery, setSearchQuery] = useState('');
   const [filterGrade, setFilterGrade] = useState('');
   const [filterSubject, setFilterSubject] = useState('');
   const [filterType, setFilterType] = useState('');
@@ -59,6 +60,17 @@ export default function PublicLibraryPage() {
       .catch(() => {});
   };
 
+  const filteredDocuments = documents.filter((doc) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (doc.titleAr && doc.titleAr.toLowerCase().includes(q)) ||
+      (doc.titleEn && doc.titleEn.toLowerCase().includes(q)) ||
+      (doc.descriptionAr && doc.descriptionAr.toLowerCase().includes(q)) ||
+      (doc.descriptionEn && doc.descriptionEn.toLowerCase().includes(q))
+    );
+  });
+
   const GRADE_LABELS: any = {
     'GRADE_12': isRtl ? 'توجيهي' : 'Grade 12',
     'GRADE_11': isRtl ? 'أول ثانوي' : 'Grade 11',
@@ -96,8 +108,33 @@ export default function PublicLibraryPage() {
           </p>
         </div>
 
-        {/* Filters */}
-        <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6 flex flex-col md:flex-row gap-4 mb-8">
+        {/* Filters & Quick Search */}
+        <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-6 space-y-4 mb-8">
+          <div className="relative">
+            <Search className="w-5 h-5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-4 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                isRtl
+                  ? 'ابحث بسرعة باسم الدوسية، ورقة العمل، أو الامتحان...'
+                  : 'Quick search by title or description...'
+              }
+              className="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-2xl ps-12 pe-10 py-3.5 text-white placeholder:text-slate-500 outline-none transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute top-1/2 -translate-y-1/2 end-3 p-1.5 text-slate-400 hover:text-white rounded-lg"
+                title={isRtl ? 'مسح البحث' : 'Clear search'}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 space-y-2">
             <label className="text-sm font-bold text-slate-300">{isRtl ? 'الصف' : 'Grade'}</label>
             <select value={filterGrade} onChange={e => setFilterGrade(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white">
@@ -129,6 +166,7 @@ export default function PublicLibraryPage() {
               <option value="EXAM">{isRtl ? 'امتحان سابق' : 'Past Paper'}</option>
             </select>
           </div>
+          </div>
         </div>
 
         {/* Documents Grid */}
@@ -138,14 +176,14 @@ export default function PublicLibraryPage() {
               <Loader2 className="w-10 h-10 animate-spin text-brand-500 mb-4" />
               <span>{isRtl ? 'جاري تحميل المكتبة...' : 'Loading library...'}</span>
             </div>
-          ) : documents.length === 0 ? (
+          ) : filteredDocuments.length === 0 ? (
             <div className="col-span-full py-20 text-center bg-slate-900/30 border border-slate-800 rounded-3xl">
               <BookOpen className="w-12 h-12 text-slate-600 mx-auto mb-4" />
               <h3 className="text-xl font-bold text-white mb-2">{isRtl ? 'لا يوجد ملفات' : 'No Documents Found'}</h3>
               <p className="text-slate-400">{isRtl ? 'لم يتم العثور على أي ملفات تطابق بحثك.' : 'No documents match your search criteria.'}</p>
             </div>
           ) : (
-            documents.map(doc => (
+            filteredDocuments.map(doc => (
               <div key={doc.id} className="group bg-slate-900 border border-slate-800 hover:border-brand-500/50 rounded-3xl p-6 flex flex-col gap-4 transition-all">
                 <div className="flex items-center justify-between">
                   <div className="p-3 bg-brand-500/10 text-brand-400 rounded-xl w-fit group-hover:scale-110 transition-transform">

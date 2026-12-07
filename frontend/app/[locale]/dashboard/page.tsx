@@ -43,6 +43,7 @@ import Image from 'next/image';
 import RoleSimulator from '@/components/RoleSimulator';
 import StudyPlanner from '@/components/StudyPlanner';
 import StudentBroadcastBanner from '@/components/student/StudentBroadcastBanner';
+import GamificationWidget from '@/components/student/GamificationWidget';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, Legend } from 'recharts';
 
 interface LiveSession {
@@ -474,6 +475,9 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Gamification & Study Streak */}
+        <GamificationWidget courses={courses} isRtl={locale === 'ar'} />
 
         {/* Student Quick Action Ribbon */}
         {user?.role === 'STUDENT' && (
