@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 // @ts-ignore - katex auto-render has no bundled .d.ts
 import renderMathInElement from 'katex/dist/contrib/auto-render';
 import { useTranslatableText } from '@/hooks/useTranslatableText';
@@ -11,6 +11,33 @@ interface MathRendererProps extends React.HTMLAttributes<HTMLElement> {
   dir?: 'rtl' | 'ltr' | 'auto';
   as?: React.ElementType;
 }
+
+const MathHtmlContent = React.memo(function MathHtmlContent({
+  html,
+  className,
+  dir,
+  Tag,
+  containerRef,
+  restProps,
+}: {
+  html: string;
+  className: string;
+  dir: 'rtl' | 'ltr' | 'auto';
+  Tag: React.ElementType;
+  containerRef: React.RefObject<HTMLElement | null>;
+  restProps: Record<string, any>;
+}) {
+  const dangerousHtml = useMemo(() => ({ __html: html }), [html]);
+  return (
+    <Tag
+      ref={containerRef}
+      className={className}
+      dir={dir}
+      dangerouslySetInnerHTML={dangerousHtml}
+      {...restProps}
+    />
+  );
+});
 
 const MathRenderer = React.memo(function MathRenderer({ html, className = '', dir = 'auto', as: Tag = 'div', ...props }: MathRendererProps) {
   const containerRef = useRef<HTMLElement>(null);
@@ -34,16 +61,17 @@ const MathRenderer = React.memo(function MathRenderer({ html, className = '', di
         errorColor: '#f43f5e',
       });
     }
-  }, [html]); // run when html changes. Note: in React 18 strict mode this might run twice. The hook handles idempotency.
+  }, [html]);
 
   return (
     <>
-      <Tag
-        ref={containerRef}
+      <MathHtmlContent
+        html={html}
         className={className}
         dir={dir}
-        dangerouslySetInnerHTML={{ __html: html }}
-        {...props}
+        Tag={Tag}
+        containerRef={containerRef}
+        restProps={props}
       />
       <div 
         className={`fixed z-[9999] bg-amber-500 text-slate-900 px-3 py-1.5 rounded-lg shadow-xl text-sm font-bold border border-amber-400 pointer-events-none transition-all duration-200 ease-out flex flex-col items-center ${

@@ -276,61 +276,72 @@ export function useTranslatableText(
     document.addEventListener('click', handleTouchOrClick);
     document.addEventListener('touchstart', handleTouchOrClick, { passive: true });
 
+    let isWrapping = false;
+
     const wrapTranslatableWords = () => {
-      if (!container) return;
-      // Only skip if we already wrapped words inside this current DOM
-      if (container.hasAttribute('data-translated') && container.querySelector('.translatable-word')) {
-        return;
+      if (!container || isWrapping) return;
+      isWrapping = true;
+      try {
+        const walkDOM = (node: Node) => {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            const el = node as HTMLElement;
+            if (el.classList.contains('katex') || el.classList.contains('translatable-word')) return;
+
+            const children = Array.from(el.childNodes);
+            for (let i = 0; i < children.length; i++) {
+              walkDOM(children[i]);
+            }
+          } else if (node.nodeType === Node.TEXT_NODE) {
+            const text = node.nodeValue || '';
+            if (!/[a-zA-Z]/.test(text)) return;
+
+            const match = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+            if (!match) return;
+            const [, leading, coreText, trailing] = match;
+
+            if (!coreText || !/[a-zA-Z]/.test(coreText)) return;
+
+            const fragment = document.createDocumentFragment();
+
+            if (leading) {
+              fragment.appendChild(document.createTextNode(leading));
+            }
+
+            const span = document.createElement('span');
+            span.className =
+              'translatable-word cursor-pointer hover:bg-amber-500/20 hover:text-amber-500 rounded px-0.5 transition-colors select-none';
+            span.setAttribute('data-word', coreText);
+            span.textContent = coreText;
+            fragment.appendChild(span);
+
+            if (trailing) {
+              fragment.appendChild(document.createTextNode(trailing));
+            }
+
+            node.parentNode?.replaceChild(fragment, node);
+          }
+        };
+
+        walkDOM(container);
+        container.setAttribute('data-translated', 'true');
+      } finally {
+        isWrapping = false;
       }
-
-      const walkDOM = (node: Node) => {
-        if (node.nodeType === Node.ELEMENT_NODE) {
-          const el = node as HTMLElement;
-          if (el.classList.contains('katex') || el.classList.contains('translatable-word')) return;
-
-          const children = Array.from(el.childNodes);
-          for (let i = 0; i < children.length; i++) {
-            walkDOM(children[i]);
-          }
-        } else if (node.nodeType === Node.TEXT_NODE) {
-          const text = node.nodeValue || '';
-          if (!/[a-zA-Z]/.test(text)) return;
-
-          const match = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
-          if (!match) return;
-          const [, leading, coreText, trailing] = match;
-
-          if (!coreText || !/[a-zA-Z]/.test(coreText)) return;
-
-          const fragment = document.createDocumentFragment();
-
-          if (leading) {
-            fragment.appendChild(document.createTextNode(leading));
-          }
-
-          const span = document.createElement('span');
-          span.className =
-            'translatable-word cursor-pointer hover:bg-amber-500/20 hover:text-amber-500 rounded px-0.5 transition-colors select-none';
-          span.setAttribute('data-word', coreText);
-          span.textContent = coreText;
-          fragment.appendChild(span);
-
-          if (trailing) {
-            fragment.appendChild(document.createTextNode(trailing));
-          }
-
-          node.parentNode?.replaceChild(fragment, node);
-        }
-      };
-
-      walkDOM(container);
-      container.setAttribute('data-translated', 'true');
     };
 
     // Run shortly after MathRenderer finishes KaTeX rendering
     domTimer = setTimeout(wrapTranslatableWords, 20);
 
+    // Re-wrap automatically if React/KaTeX ever resets innerHTML
+    const observer = new MutationObserver(() => {
+      if (!isWrapping && container && !container.querySelector('.translatable-word')) {
+        wrapTranslatableWords();
+      }
+    });
+    observer.observe(container, { childList: true, subtree: true });
+
     return () => {
+      observer.disconnect();
       if (hoverTimer) clearTimeout(hoverTimer);
       if (domTimer) clearTimeout(domTimer);
       container.removeEventListener('mouseover', handleMouseOver);
