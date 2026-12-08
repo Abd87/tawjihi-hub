@@ -113,6 +113,34 @@ export default async function HomePage({ params: { locale } }: PageProps) {
 
       </section>
 
+      {/* Promo Video Section */}
+      <section className="py-12 md:py-16 relative border-t border-slate-900/80">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-brand-500/30 bg-brand-500/10 text-brand-400 text-xs sm:text-sm font-bold mb-3">
+              {locale === 'ar' ? 'تعرّف على كورس اللغة الإنجليزية في 24 ثانية' : 'Discover Our English Course in 24 Seconds'}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+              {locale === 'ar'
+                ? 'ترجمة فورية بالماوس، مسارات BTEC والأكاديمي، وأسئلة وزارية'
+                : 'Hover-to-Translate, BTEC & Academic Tracks, and Ministry Exams'}
+            </h2>
+          </div>
+
+          <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-slate-950 shadow-2xl shadow-brand-500/10">
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster="/og-image.webp"
+              className="w-full aspect-video object-cover"
+            >
+              <source src="/videos/tawjihi-english-promo.mp4" type="video/mp4" />
+            </video>
+          </div>
+        </div>
+      </section>
+
       {/* Tracks Section (Strict Separator Bridge) */}
       <section id="tracks-section" className="py-20 md:py-28 relative border-t border-slate-900 bg-gradient-to-b from-[#020617] via-slate-950/40 to-[#020617]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
