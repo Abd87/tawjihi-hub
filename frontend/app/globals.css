@@ -125,3 +125,84 @@ html.light-theme .to-\[\#020617\] {
   --tw-gradient-from: #f8fafc var(--tw-gradient-from-position) !important;
   --tw-gradient-to: #f8fafc var(--tw-gradient-to-position) !important;
 }
+
+/* ==========================================================================
+   New Visual Identity (brand-v2):
+   #0D1B3E (Academic Navy), #00B4D8 (Digital Cyan), #FF6B35 (Vibrant Orange),
+   #FFB703 (Success Gold), #F8FAFC (Crisp White)
+   Fonts: Readex Pro (AR) + Plus Jakarta Sans (EN)
+   ========================================================================== */
+html.brand-v2 {
+  --background: #0D1B3E;
+  --foreground: #F8FAFC;
+}
+
+html.brand-v2[dir="rtl"] body,
+html.brand-v2[dir="rtl"] .font-arabic {
+  font-family: var(--font-readex), var(--font-cairo), sans-serif !important;
+}
+
+html.brand-v2[dir="ltr"] body,
+html.brand-v2[dir="ltr"] .font-sans {
+  font-family: var(--font-jakarta), var(--font-inter), sans-serif !important;
+}
+
+html.brand-v2:not(.light-theme) body {
+  background-color: #0D1B3E;
+  color: #F8FAFC;
+}
+
+html.brand-v2:not(.light-theme) .bg-\[\#020617\],
+html.brand-v2:not(.light-theme) .bg-\[\#020617\]\/95,
+html.brand-v2:not(.light-theme) .bg-\[\#020617\]\/90,
+html.brand-v2:not(.light-theme) .bg-slate-950,
+html.brand-v2:not(.light-theme) .bg-slate-950\/98,
+html.brand-v2:not(.light-theme) .bg-slate-950\/80,
+html.brand-v2:not(.light-theme) .bg-slate-950\/60 {
+  background-color: #0D1B3E !important;
+}
+
+html.brand-v2:not(.light-theme) .bg-slate-900,
+html.brand-v2:not(.light-theme) .bg-slate-900\/80,
+html.brand-v2:not(.light-theme) .bg-slate-900\/70,
+html.brand-v2:not(.light-theme) .bg-slate-900\/60,
+html.brand-v2:not(.light-theme) .bg-slate-900\/50,
+html.brand-v2:not(.light-theme) .bg-slate-900\/40,
+html.brand-v2:not(.light-theme) .bg-slate-900\/30,
+html.brand-v2:not(.light-theme) .bg-slate-900\/20 {
+  background-color: rgba(17, 34, 77, 0.88) !important;
+}
+
+html.brand-v2:not(.light-theme) .border-slate-800,
+html.brand-v2:not(.light-theme) .border-slate-900,
+html.brand-v2:not(.light-theme) .border-slate-800\/90,
+html.brand-v2:not(.light-theme) .border-slate-800\/80,
+html.brand-v2:not(.light-theme) .border-slate-800\/60 {
+  border-color: rgba(0, 180, 216, 0.22) !important;
+}
+
+html.brand-v2:not(.light-theme) .from-\[\#020617\],
+html.brand-v2:not(.light-theme) .to-\[\#020617\] {
+  --tw-gradient-from: #0D1B3E var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: #0D1B3E var(--tw-gradient-to-position) !important;
+}
+
+html.brand-v2 .from-brand-500.to-amber-600 {
+  background-image: linear-gradient(135deg, #FF6B35 0%, #FFB703 100%) !important;
+}
+
+html.brand-v2 .bg-brand-600,
+html.brand-v2 .bg-brand-500 {
+  background-color: #FF6B35 !important;
+}
+
+html.brand-v2 .text-brand-400,
+html.brand-v2 .text-brand-500 {
+  color: #00B4D8 !important;
+}
+
+html.brand-v2 .border-brand-500\/30,
+html.brand-v2 .border-brand-500\/40,
+html.brand-v2 .border-brand-500\/50 {
+  border-color: rgba(0, 180, 216, 0.4) !important;
+}

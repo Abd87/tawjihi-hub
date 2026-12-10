@@ -1,7 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, unstable_setRequestLocale } from 'next-intl/server';
 import { ReactNode } from 'react';
-import { Cairo, Inter } from 'next/font/google';
+import { Cairo, Inter, Readex_Pro, Plus_Jakarta_Sans } from 'next/font/google';
 import '../globals.css';
 import 'katex/dist/katex.min.css';
 import { Metadata } from 'next';
@@ -24,6 +24,22 @@ const inter = Inter({
   variable: '--font-inter',
   display: 'swap',
   weight: ['400', '500', '700', '800'],
+  preload: true,
+});
+
+const readexPro = Readex_Pro({
+  subsets: ['arabic', 'latin'],
+  variable: '--font-readex',
+  display: 'swap',
+  weight: ['400', '500', '600', '700'],
+  preload: true,
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-jakarta',
+  display: 'swap',
+  weight: ['400', '500', '600', '700', '800'],
   preload: true,
 });
 
@@ -185,7 +201,7 @@ export default async function LocaleLayout({
   const dir = safeLocale === 'ar' ? 'rtl' : 'ltr';
 
   return (
-    <html lang={safeLocale} dir={dir} className={`print:bg-white ${cairo.variable} ${inter.variable}`}>
+    <html lang={safeLocale} dir={dir} className={`print:bg-white ${cairo.variable} ${inter.variable} ${readexPro.variable} ${plusJakartaSans.variable}`}>
       <body className={`bg-[#020617] print:bg-white text-slate-100 print:text-black ${safeLocale === 'ar' ? 'font-arabic' : 'font-sans'} antialiased`}>
         <DynamicPostHogTracker />
         <NextIntlClientProvider messages={messages}>

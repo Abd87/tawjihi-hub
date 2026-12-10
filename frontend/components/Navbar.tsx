@@ -28,7 +28,8 @@ import {
   Award,
   Ticket,
   Sun,
-  Moon
+  Moon,
+  Palette
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -45,6 +46,7 @@ export default function Navbar() {
   const [user, setUser] = useState<{ nameAr: string; nameEn?: string; role: string; isMasterAdmin?: boolean } | null>(null);
   const [switchingRole, setSwitchingRole] = useState(false);
   const [isLightMode, setIsLightMode] = useState(false);
+  const [isNewBrand, setIsNewBrand] = useState(true);
 
   useEffect(() => {
     try {
@@ -52,8 +54,21 @@ export default function Navbar() {
       const light = savedTheme === 'light';
       setIsLightMode(light);
       document.documentElement.classList.toggle('light-theme', light);
+      const savedBrand = localStorage.getItem('tawjihi_brand_design');
+      const useNewBrand = savedBrand !== 'classic';
+      setIsNewBrand(useNewBrand);
+      document.documentElement.classList.toggle('brand-v2', useNewBrand);
     } catch {}
   }, []);
+
+  const toggleBrandDesign = () => {
+    const nextNew = !isNewBrand;
+    setIsNewBrand(nextNew);
+    try {
+      localStorage.setItem('tawjihi_brand_design', nextNew ? 'new' : 'classic');
+      document.documentElement.classList.toggle('brand-v2', nextNew);
+    } catch {}
+  };
 
   const toggleTheme = () => {
     const nextLight = !isLightMode;
@@ -192,9 +207,17 @@ export default function Navbar() {
       <header className="fixed top-0 inset-x-0 z-50 bg-transparent pointer-events-none print:hidden">
         <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex items-center justify-between pointer-events-auto">
           <Link href="/" className="flex items-center gap-2.5">
-            <Image src="/logo.svg" alt="Tawjihi Hub Logo" width={256} height={96} sizes="(max-width: 640px) 140px, 200px" className="h-16 sm:h-20 w-auto object-contain drop-shadow-md" priority />
+            {isNewBrand ? (<div className="bg-[#F8FAFC] rounded-2xl px-2.5 py-1 shadow-md border border-cyan-400/30"><Image src="/brand/logo-new.png" alt="Tawjihi Hub Logo" width={180} height={68} className="h-12 sm:h-14 w-auto object-contain" priority /></div>) : (<Image src="/logo.svg" alt="Tawjihi Hub Logo" width={256} height={96} sizes="(max-width: 640px) 140px, 200px" className="h-16 sm:h-20 w-auto object-contain drop-shadow-md" priority />)}
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={toggleBrandDesign}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs font-bold ${isNewBrand ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25' : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white'}`}
+              title={currentLocale === 'ar' ? 'التبديل بين الهوية الجديدة والتصميم الحالي' : 'Switch between New Brand & Classic Design'}
+            >
+              <Palette className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{isNewBrand ? (currentLocale === 'ar' ? 'التصميم الحالي' : 'Classic UI') : (currentLocale === 'ar' ? 'الهوية الجديدة' : 'New Brand')}</span>
+            </button>
             <button
               onClick={toggleTheme}
               className="p-2 rounded-xl border border-slate-800 bg-slate-900/60 text-amber-400 hover:text-amber-300 hover:border-slate-700 transition-all"
@@ -381,6 +404,14 @@ export default function Navbar() {
           {/* Desktop Action Controls */}
           <div className="hidden md:flex items-center gap-3">
             <button
+              onClick={toggleBrandDesign}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs font-bold ${isNewBrand ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25' : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white'}`}
+              title={currentLocale === 'ar' ? 'التبديل بين الهوية الجديدة والتصميم الحالي' : 'Switch between New Brand & Classic Design'}
+            >
+              <Palette className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{isNewBrand ? (currentLocale === 'ar' ? 'التصميم الحالي' : 'Classic UI') : (currentLocale === 'ar' ? 'الهوية الجديدة' : 'New Brand')}</span>
+            </button>
+            <button
               onClick={toggleTheme}
               className="p-2 rounded-xl border border-slate-800 bg-slate-900/60 text-amber-400 hover:text-amber-300 hover:border-slate-700 transition-all"
               title={isLightMode ? (currentLocale === 'ar' ? 'الوضع الليلي' : 'Dark Mode') : (currentLocale === 'ar' ? 'الوضع النهاري' : 'Light Mode')}
@@ -470,6 +501,14 @@ export default function Navbar() {
 
           {/* Mobile: Theme + Language + Hamburger */}
           <div className="flex md:hidden items-center gap-2">
+            <button
+              onClick={toggleBrandDesign}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs font-bold ${isNewBrand ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25' : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white'}`}
+              title={currentLocale === 'ar' ? 'التبديل بين الهوية الجديدة والتصميم الحالي' : 'Switch between New Brand & Classic Design'}
+            >
+              <Palette className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{isNewBrand ? (currentLocale === 'ar' ? 'التصميم الحالي' : 'Classic UI') : (currentLocale === 'ar' ? 'الهوية الجديدة' : 'New Brand')}</span>
+            </button>
             <button
               onClick={toggleTheme}
               className="p-2 rounded-xl border border-slate-800 bg-slate-900/60 text-amber-400 hover:text-amber-300 hover:border-slate-700 transition-all"
