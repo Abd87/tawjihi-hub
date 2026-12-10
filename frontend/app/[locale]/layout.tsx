@@ -201,7 +201,7 @@ export default async function LocaleLayout({
   const dir = safeLocale === 'ar' ? 'rtl' : 'ltr';
 
   return (
-    <html lang={safeLocale} dir={dir} className={`print:bg-white ${cairo.variable} ${inter.variable} ${readexPro.variable} ${plusJakartaSans.variable}`}>
+    <html lang={safeLocale} dir={dir} className={`brand-v2 print:bg-white ${cairo.variable} ${inter.variable} ${readexPro.variable} ${plusJakartaSans.variable}`}>
       <body className={`bg-[#020617] print:bg-white text-slate-100 print:text-black ${safeLocale === 'ar' ? 'font-arabic' : 'font-sans'} antialiased`}>
         <DynamicPostHogTracker />
         <NextIntlClientProvider messages={messages}>
