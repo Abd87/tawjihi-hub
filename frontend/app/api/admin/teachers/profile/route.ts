@@ -19,9 +19,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const secret = process.env.JWT_SECRET;
+    if (!secret) return NextResponse.json({ error: 'Server misconfigured' }, { status: 500 });
     const token = request.headers.get('authorization')?.split(' ')[1];
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const decoded: any = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+    const decoded: any = jwt.verify(token, secret);
     if (decoded.role !== 'ADMIN') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();

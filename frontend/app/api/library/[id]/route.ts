@@ -6,8 +6,10 @@ function verifyAdminOrTeacher(request: Request) {
   const authHeader = request.headers.get('authorization');
   if (!authHeader) return null;
   try {
+    const secret = process.env.JWT_SECRET;
+    if (!secret) return null;
     const token = authHeader.split(' ')[1];
-    const decoded: any = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+    const decoded: any = jwt.verify(token, secret);
     if (decoded.role !== 'ADMIN' && decoded.role !== 'TEACHER') return null;
     return decoded;
   } catch {

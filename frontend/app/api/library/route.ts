@@ -37,8 +37,10 @@ export async function POST(request: Request) {
     const authHeader = request.headers.get('authorization');
     if (!authHeader) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     
+    const secret = process.env.JWT_SECRET;
+    if (!secret) return NextResponse.json({ error: 'Server misconfigured' }, { status: 500 });
     const token = authHeader.split(' ')[1];
-    const decoded: any = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+    const decoded: any = jwt.verify(token, secret);
     if (decoded.role !== 'ADMIN' && decoded.role !== 'TEACHER') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

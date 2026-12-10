@@ -4,9 +4,10 @@ import jwt from 'jsonwebtoken';
 
 async function checkAdmin(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
-  if (!token) return null;
+  const secret = process.env.JWT_SECRET;
+  if (!token || !secret) return null;
   try {
-    const decoded: any = jwt.verify(token, process.env.JWT_SECRET || '');
+    const decoded: any = jwt.verify(token, secret);
     const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
     if (!user || (!user.isMasterAdmin && user.role !== 'ADMIN')) return null;
     return user;
