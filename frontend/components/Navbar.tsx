@@ -216,7 +216,7 @@ export default function Navbar() {
               title={currentLocale === 'ar' ? 'التبديل بين الهوية الجديدة والتصميم الحالي' : 'Switch between New Brand & Classic Design'}
             >
               <Palette className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{isNewBrand ? (currentLocale === 'ar' ? 'التصميم الحالي' : 'Classic UI') : (currentLocale === 'ar' ? 'الهوية الجديدة' : 'New Brand')}</span>
+              <span className="hidden 2xl:inline">{isNewBrand ? (currentLocale === 'ar' ? 'التصميم الحالي' : 'Classic UI') : (currentLocale === 'ar' ? 'الهوية الجديدة' : 'New Brand')}</span>
             </button>
             <button
               onClick={toggleTheme}
@@ -280,7 +280,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden xl:flex items-center gap-3 2xl:gap-4 min-w-0 whitespace-nowrap">
+          <nav className="hidden xl:flex flex-1 justify-center items-center gap-4 2xl:gap-6 px-4 whitespace-nowrap">
             {/* Student Navigation */}
             {isStudent && (
               <>
@@ -351,7 +351,7 @@ export default function Navbar() {
             )}
             <Link href="/grade11-exams" className="text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>{currentLocale === 'ar' ? 'امتحانات 11 مجانية' : 'Free Grade 11 Exams'}</span>
+              <span>{user ? (currentLocale === 'ar' ? 'امتحانات 11' : 'Grade 11') : (currentLocale === 'ar' ? 'امتحانات 11 مجانية' : 'Free Grade 11 Exams')}</span>
             </Link>
             {!user && (
               <Link href="/btec-guide" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors flex items-center gap-1">
@@ -359,13 +359,17 @@ export default function Navbar() {
                 {t('btecGuide') || (currentLocale === 'ar' ? 'دليل BTEC' : 'BTEC Guide')}
               </Link>
             )}
-            <Link href="/calculator" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors flex items-center gap-1">
-              <Calculator className="w-3.5 h-3.5 text-brand-500" />
-              {t('calculator') || (currentLocale === 'ar' ? 'حاسبة المعدل' : 'GPA Calculator')}
-            </Link>
-            <Link href="/subjects" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
-              {currentLocale === 'ar' ? 'المواد' : 'Subjects'}
-            </Link>
+            {!user && (
+              <>
+                <Link href="/calculator" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors flex items-center gap-1">
+                  <Calculator className="w-3.5 h-3.5 text-brand-500" />
+                  {t('calculator') || (currentLocale === 'ar' ? 'حاسبة المعدل' : 'GPA Calculator')}
+                </Link>
+                <Link href="/subjects" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
+                  {currentLocale === 'ar' ? 'المواد' : 'Subjects'}
+                </Link>
+              </>
+            )}
             {!user && (
               <Link href="/labs" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
                 {currentLocale === 'ar' ? 'المختبرات' : 'Labs'}
