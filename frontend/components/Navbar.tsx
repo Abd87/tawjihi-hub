@@ -204,7 +204,7 @@ export default function Navbar() {
 
   if (isSimplifiedHeader) {
     return (
-      <header className="fixed top-0 inset-x-0 z-50 bg-transparent pointer-events-none print:hidden">
+      <header className="fixed top-0 inset-x-0 w-full max-w-full overflow-x-clip z-50 bg-transparent pointer-events-none print:hidden">
         <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex items-center justify-between pointer-events-auto">
           <Link href="/" className="flex items-center gap-2.5">
             {isNewBrand ? (<div className="bg-[#F8FAFC] rounded-2xl px-2.5 py-1 shadow-md border border-cyan-400/30"><Image src="/brand/logo-new.png" alt="Tawjihi Hub Logo" width={180} height={68} className="h-12 sm:h-14 w-auto object-contain" priority /></div>) : (<Image src="/logo.svg" alt="Tawjihi Hub Logo" width={256} height={96} sizes="(max-width: 640px) 140px, 200px" className="h-16 sm:h-20 w-auto object-contain drop-shadow-md" priority />)}
@@ -259,15 +259,15 @@ export default function Navbar() {
 
   return (
     <>
-      <header className={`fixed top-0 start-0 end-0 z-50 transition-all duration-300 print:hidden ${
+      <header className={`fixed top-0 start-0 end-0 w-full max-w-full overflow-x-clip z-50 transition-all duration-300 print:hidden ${
         isScrolled || mobileOpen
           ? 'bg-slate-950/95 backdrop-blur-md border-b border-slate-800/60 shadow-lg' 
           : 'bg-transparent'
       }`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto w-full min-w-0 px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-3">
           
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-3 cursor-pointer z-10">
+          <Link href="/" className="flex items-center gap-3 cursor-pointer z-10 shrink-0">
             <Image 
               src="/logo.svg" 
               alt="Tawjihi Hub Logo" 
@@ -280,14 +280,10 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden xl:flex items-center gap-3 2xl:gap-4 min-w-0 whitespace-nowrap">
             {/* Student Navigation */}
             {isStudent && (
               <>
-                <Link href="/dashboard" className="text-xs font-bold text-slate-300 hover:text-brand-400 transition-colors flex items-center gap-1.5">
-                  <LayoutDashboard className="w-4 h-4 text-brand-500" />
-                  <span>{currentLocale === 'ar' ? 'لوحتي التعليمية' : 'My Dashboard'}</span>
-                </Link>
                 <Link href="/dashboard/mistakes" className="text-xs font-bold text-slate-300 hover:text-amber-400 transition-colors flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4 text-amber-500" />
                   <span>{currentLocale === 'ar' ? 'بنك الأخطاء' : 'Mistake Bank'}</span>
@@ -343,20 +339,26 @@ export default function Navbar() {
               <BookOpen className="w-3.5 h-3.5" />
               <span>{currentLocale === 'ar' ? 'المكتبة العامة' : 'Library'}</span>
             </Link>
-            <a href={homeAnchor('academic-track')} className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
-              {t('academic')}
-            </a>
-            <a href={homeAnchor('btec-track')} className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
-              {t('btec')}
-            </a>
+            {!user && (
+              <>
+                <a href={homeAnchor('academic-track')} className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
+                  {t('academic')}
+                </a>
+                <a href={homeAnchor('btec-track')} className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
+                  {t('btec')}
+                </a>
+              </>
+            )}
             <Link href="/grade11-exams" className="text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               <span>{currentLocale === 'ar' ? 'امتحانات 11 مجانية' : 'Free Grade 11 Exams'}</span>
             </Link>
-            <Link href="/btec-guide" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-brand-500" />
-              {t('btecGuide') || (currentLocale === 'ar' ? 'دليل BTEC' : 'BTEC Guide')}
-            </Link>
+            {!user && (
+              <Link href="/btec-guide" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-brand-500" />
+                {t('btecGuide') || (currentLocale === 'ar' ? 'دليل BTEC' : 'BTEC Guide')}
+              </Link>
+            )}
             <Link href="/calculator" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors flex items-center gap-1">
               <Calculator className="w-3.5 h-3.5 text-brand-500" />
               {t('calculator') || (currentLocale === 'ar' ? 'حاسبة المعدل' : 'GPA Calculator')}
@@ -364,9 +366,11 @@ export default function Navbar() {
             <Link href="/subjects" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
               {currentLocale === 'ar' ? 'المواد' : 'Subjects'}
             </Link>
-            <Link href="/labs" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
-              {currentLocale === 'ar' ? 'المختبرات' : 'Labs'}
-            </Link>
+            {!user && (
+              <Link href="/labs" className="text-xs font-medium text-slate-300 hover:text-brand-400 transition-colors">
+                {currentLocale === 'ar' ? 'المختبرات' : 'Labs'}
+              </Link>
+            )}
 
             {isAdmin && (
               <div className="relative group">
@@ -402,7 +406,7 @@ export default function Navbar() {
           </nav>
 
           {/* Desktop Action Controls */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden xl:flex items-center gap-2 shrink-0 whitespace-nowrap">
             <button
               onClick={toggleBrandDesign}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs font-bold ${isNewBrand ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25' : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white'}`}
@@ -499,8 +503,8 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile: Theme + Language + Hamburger */}
-          <div className="flex md:hidden items-center gap-2">
+          {/* Mobile & Tablet: Brand + Theme + Language + Hamburger */}
+          <div className="flex xl:hidden items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={toggleBrandDesign}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs font-bold ${isNewBrand ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25' : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white'}`}
@@ -537,7 +541,7 @@ export default function Navbar() {
 
         {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-slate-800/60 bg-slate-950/98 backdrop-blur-md">
+          <div className="xl:hidden border-t border-slate-800/60 bg-slate-950/98 backdrop-blur-md">
             <div className="max-w-7xl mx-auto px-4 py-4 space-y-2">
               {/* User badge mobile */}
               {user && (
