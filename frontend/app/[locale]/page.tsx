@@ -129,9 +129,12 @@ export default async function HomePage({ params: { locale } }: PageProps) {
 
           <div className="relative rounded-3xl overflow-hidden border border-slate-800 bg-slate-950 shadow-2xl shadow-brand-500/10">
             <video
+              autoPlay
+              muted
+              loop
               controls
               playsInline
-              preload="metadata"
+              preload="auto"
               poster="/og-image.webp"
               className="w-full aspect-video object-cover"
             >

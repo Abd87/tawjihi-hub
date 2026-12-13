@@ -30,7 +30,7 @@ import {
   Sun,
   Moon
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 
 export default function Navbar() {
@@ -41,6 +41,8 @@ export default function Navbar() {
   const currentLocale = (params?.locale as string) || 'ar';
   
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isNavVisible, setIsNavVisible] = useState(true);
+  const lastScrollY = useRef(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState<{ nameAr: string; nameEn?: string; role: string; isMasterAdmin?: boolean } | null>(null);
   const [switchingRole, setSwitchingRole] = useState(false);
@@ -110,8 +112,19 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll);
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      setIsScrolled(currentY > 20);
+      if (currentY <= 20) {
+        setIsNavVisible(true);
+      } else if (currentY > lastScrollY.current + 6) {
+        setIsNavVisible(false);
+      } else if (currentY < lastScrollY.current - 6) {
+        setIsNavVisible(true);
+      }
+      lastScrollY.current = currentY;
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -191,7 +204,7 @@ export default function Navbar() {
 
   if (isSimplifiedHeader) {
     return (
-      <header className="fixed top-0 inset-x-0 w-full max-w-full overflow-x-clip z-50 bg-transparent pointer-events-none print:hidden">
+      <header className={`fixed top-0 inset-x-0 w-full max-w-full overflow-x-clip z-50 bg-transparent pointer-events-none transition-transform duration-300 print:hidden ${isNavVisible ? 'translate-y-0' : '-translate-y-full'}`}>
         <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex items-center justify-between pointer-events-auto">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="bg-[#F8FAFC] rounded-xl sm:rounded-2xl px-2 py-0.5 sm:px-2.5 sm:py-1 shadow-md border border-cyan-400/30 shrink-0"><Image src="/brand/logo-new.png" alt="Tawjihi Hub Logo" width={180} height={68} className="h-9 sm:h-14 w-auto object-contain" priority /></div>
@@ -239,7 +252,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className={`fixed top-0 start-0 end-0 w-full max-w-full overflow-x-clip z-50 transition-all duration-300 print:hidden ${
+      <header className={`fixed top-0 start-0 end-0 w-full max-w-full overflow-x-clip z-50 transition-all duration-300 print:hidden ${isNavVisible || mobileOpen ? 'translate-y-0' : '-translate-y-full'} ${
         isScrolled || mobileOpen
           ? 'bg-slate-950/95 backdrop-blur-md border-b border-slate-800/60 shadow-lg' 
           : 'bg-transparent'
