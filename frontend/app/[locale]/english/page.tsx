@@ -67,6 +67,7 @@ export async function generateMetadata({
 
 const GRAMMAR_TOPICS = [
   {
+    slug: 'tenses',
     titleAr: 'الأزمنة في اللغة الإنجليزية (All Tenses)',
     titleEn: 'All English Tenses',
     keywordsAr: 'المضارع البسيط والمستمر والتام، الماضي التام، والمستقبل التام',
@@ -75,6 +76,7 @@ const GRAMMAR_TOPICS = [
     descEn: 'Complete breakdown of present, past, and future tenses with Ministry exam triggers.',
   },
   {
+    slug: 'passive-voice',
     titleAr: 'المبني للمجهول (Passive & Impersonal Passive)',
     titleEn: 'Passive & Impersonal Passive',
     keywordsAr: 'تحويل الجملة للمبني للمجهول والمبني للمجهول غير الشخصي',
@@ -83,6 +85,7 @@ const GRAMMAR_TOPICS = [
     descEn: 'Step-by-step transformation rules for all tenses and impersonal reporting structures.',
   },
   {
+    slug: 'reported-speech',
     titleAr: 'الكلام المنقول (Reported Speech)',
     titleEn: 'Reported Speech',
     keywordsAr: 'تحويل الجمل الخبرية والأسئلة والأوامر في الكلام المنقول',
@@ -91,6 +94,7 @@ const GRAMMAR_TOPICS = [
     descEn: 'Pronoun, tense backshift, and time-expression conversions with solved past items.',
   },
   {
+    slug: 'conditionals',
     titleAr: 'الجمل الشرطية (Conditionals 0, 1, 2, 3 & Mixed)',
     titleEn: 'Conditionals & Mixed Conditionals',
     keywordsAr: 'قواعد If الشرطية و Unless و Provided that',
@@ -99,6 +103,7 @@ const GRAMMAR_TOPICS = [
     descEn: 'All four conditional types, mixed conditionals, and unless/provided that rewrites.',
   },
   {
+    slug: 'cleft-sentences',
     titleAr: 'جمل التوكيد (Cleft Sentences)',
     titleEn: 'Cleft Sentences',
     keywordsAr: 'التوكيد بـ It is/was و The person who و The thing that',
@@ -107,6 +112,7 @@ const GRAMMAR_TOPICS = [
     descEn: 'High-frequency Tawjihi & BTEC focus structure using It-clefts and Wh-clefts.',
   },
   {
+    slug: 'relative-clauses',
     titleAr: 'الجمل الموصولة (Relative Clauses)',
     titleEn: 'Defining & Non-Defining Relative Clauses',
     keywordsAr: 'who, which, whose, where, when والوصل المعرّف وغير المعرّف',
@@ -115,6 +121,7 @@ const GRAMMAR_TOPICS = [
     descEn: 'Punctuation rules, pronoun choice, and clause combining for academic writing.',
   },
   {
+    slug: 'wish-if-only',
     titleAr: 'التمني والندم (Wish / If only)',
     titleEn: 'Wish & If Only',
     keywordsAr: 'التعبير عن الندم في الماضي والتمني في الحاضر',
@@ -123,6 +130,7 @@ const GRAMMAR_TOPICS = [
     descEn: 'Past simple vs. past perfect structures for present wishes and past regrets.',
   },
   {
+    slug: 'causative-modals',
     titleAr: 'السببية وأفعال المودال (Causative & Modals)',
     titleEn: 'Causative (Have/Get) & Modals',
     keywordsAr: 'have/get something done، الاستنتاج، والضرورة',
@@ -131,6 +139,7 @@ const GRAMMAR_TOPICS = [
     descEn: 'Causative structures, modals of deduction & obligation, and used to / be used to.',
   },
   {
+    slug: 'comparatives-linking',
     titleAr: 'المقارنة والتفضيل والربط (Comparatives & Linking)',
     titleEn: 'Comparatives, Superlatives & Linking Words',
     keywordsAr: 'as...as، المقارنة غير المتكافئة، وأدوات الربط في التعبير',
@@ -262,6 +271,13 @@ export default function EnglishSeoPage({ params: { locale } }: { params: { local
                 ? 'شرح مخصص لطلاب BTEC صف 11 و12 في الأردن يساعدك على رفع علامة المادة المشتركة (30%) عبر ترجمة الكلمات بالماوس، ومراجعة كل القواعد والاختبارات التفاعلية.'
                 : 'Tailored English lessons for BTEC Grades 11 & 12 in Jordan with instant hover translation and interactive quizzes.'}
             </p>
+            <Link
+              href="/english/btec-english-grade-11-12"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-400 hover:text-amber-300"
+            >
+              <span>{isRtl ? 'اقرأ دليل إنجليزي BTEC صف 11 و12' : 'Read BTEC English Guide'}</span>
+              <Arrow className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </section>
 
@@ -280,15 +296,16 @@ export default function EnglishSeoPage({ params: { locale } }: { params: { local
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {GRAMMAR_TOPICS.map((topic, i) => (
-              <div
+              <Link
                 key={i}
-                className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 space-y-3 hover:border-brand-500/40 transition-colors"
+                href={`/english/${topic.slug}`}
+                className="group bg-slate-900/60 border border-slate-800 rounded-2xl p-6 space-y-3 hover:border-brand-500/50 transition-colors block"
               >
                 <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{isRtl ? 'مشمول مع أمثلة وزارية' : 'Included with Past Papers'}</span>
                 </div>
-                <h3 className="text-lg font-extrabold text-white">
+                <h3 className="text-lg font-extrabold text-white group-hover:text-brand-400 transition-colors">
                   {isRtl ? topic.titleAr : topic.titleEn}
                 </h3>
                 {isRtl && (
@@ -297,7 +314,11 @@ export default function EnglishSeoPage({ params: { locale } }: { params: { local
                 <p className="text-sm text-slate-400 leading-relaxed">
                   {isRtl ? topic.descAr : topic.descEn}
                 </p>
-              </div>
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-brand-400 pt-1">
+                  <span>{isRtl ? 'افتح شرح القاعدة الكامل' : 'Open Full Rule Guide'}</span>
+                  <Arrow className="w-3.5 h-3.5" />
+                </span>
+              </Link>
             ))}
           </div>
         </section>

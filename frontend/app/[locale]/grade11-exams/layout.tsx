@@ -16,6 +16,34 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Grade11ExamsLayout({ children }: { children: ReactNode }) {
-  return children;
+export default function Grade11ExamsLayout({
+  children,
+  params: { locale },
+}: {
+  children: ReactNode;
+  params: { locale: string };
+}) {
+  const isRtl = locale === 'ar';
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name: isRtl ? 'امتحانات الصف الحادي عشر إنجليزي BTEC والأكاديمي' : 'Grade 11 BTEC & Academic English Exams',
+    description: isRtl
+      ? 'بنك امتحانات تفاعلي مجاني لطلاب الصف الحادي عشر في الأردن وفق منهاج Jordan High Note.'
+      : 'Free interactive Grade 11 English practice exams in Jordan.',
+    provider: {
+      '@type': 'Organization',
+      name: 'Tawjihi Hub',
+      url: 'https://tawjihihub.com',
+    },
+  };
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      {children}
+    </>
+  );
 }

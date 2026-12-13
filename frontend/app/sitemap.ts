@@ -1,5 +1,6 @@
 ﻿import { MetadataRoute } from 'next';
 import { subjectsData } from './[locale]/subjects/curriculumData';
+import { ENGLISH_GRAMMAR_TOPICS } from './[locale]/english/grammarData';
 import prisma from '@/lib/prisma';
 
 export const revalidate = 3600;
@@ -55,6 +56,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   subjectsData.forEach((subject) => {
     entries.push(createEntry(`/subjects/${subject.id}`, 'weekly', 0.9));
+  });
+
+  ENGLISH_GRAMMAR_TOPICS.forEach((topic) => {
+    entries.push(createEntry(`/english/${topic.slug}`, 'weekly', 0.9));
   });
 
   try {

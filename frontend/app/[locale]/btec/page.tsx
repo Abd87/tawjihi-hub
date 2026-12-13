@@ -201,8 +201,40 @@ export default async function BtecLandingPage({ params: { locale } }: { params: 
     },
   ];
 
+  const btecJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'EducationalOccupationalProgram',
+        name: isRtl ? 'برنامج التوجيهي المهني BTEC الأردن' : 'Pearson BTEC Tawjihi Jordan Program',
+        provider: {
+          '@type': 'Organization',
+          name: 'Tawjihi Hub',
+          url: 'https://tawjihihub.com',
+        },
+        educationalProgramMode: 'online',
+        areaServed: 'JO',
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((f) => ({
+          '@type': 'Question',
+          name: isRtl ? f.qAr : f.qEn,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: isRtl ? f.aAr : f.aEn,
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 font-sans selection:bg-brand-500/30 selection:text-brand-300 relative overflow-x-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(btecJsonLd) }}
+      />
       {/* Background Neon Lighting */}
       <div className="absolute top-0 start-1/2 -translate-x-1/2 w-[80vw] max-w-7xl h-[500px] bg-gradient-to-b from-brand-500/15 via-cyan-500/5 to-transparent blur-[140px] pointer-events-none rounded-full" />
 

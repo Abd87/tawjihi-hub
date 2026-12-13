@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { grammarFoundationData } from '@/data/grammar-foundation';
 import FlashcardDeck from '@/components/interactive/FlashcardDeck';
 import SpotTheMistake from '@/components/interactive/SpotTheMistake';
@@ -10,11 +9,9 @@ import { BookOpen, AlertCircle, ArrowLeft, ArrowRight, Sparkles } from 'lucide-r
 import Link from 'next/link';
 
 export default function FoundationCoursePage() {
-  const t = useTranslations('courses');
   const params = useParams();
   const locale = (params?.locale as string) || 'ar';
   const isRtl = locale === 'ar';
-  const router = useRouter();
 
   const [activeModuleId, setActiveModuleId] = useState<string>(grammarFoundationData[0].id);
 
