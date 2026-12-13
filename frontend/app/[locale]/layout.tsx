@@ -123,6 +123,7 @@ export async function generateMetadata({ params: { locale } }: { params: { local
           'توجيهي', 'توجيهي هب', 'توجيهي الأردن', 'امتحان التوجيهي', 'امتحان التوجيهي 2026', 'أسئلة توجيهي سابقة', 'نتائج التوجيهي',
           'منصة توجيهي', 'موقع توجيهي', 'دورات توجيهي', 'أوائل التوجيهي',
           'نظام BTEC', 'منهاج BTEC', 'تعليم مهني توجيهي', 'بيتك توجيهي',
+          'شرح انجليزي BTEC', 'امتحانات BTEC الأردن', 'Jordan High Note', 'مهام BTEC',
           'BTEC', 'بتيك', 'بتك', 'بيتيك', 'بيتك',
           'مكثف رياضيات توجيهي', 'ملخص أحياء توجيهي', 'قواعد إنجليزي توجيهي',
           'توجيهي هندسة', 'توجيهي أعمال', 'توجيهي تكنولوجيا معلومات', 'توجيهي ميديا',
@@ -199,10 +200,37 @@ export default async function LocaleLayout({
     }
   }
   const dir = safeLocale === 'ar' ? 'rtl' : 'ltr';
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'EducationalOrganization',
+        name: 'Tawjihi Hub | توجيهي هب',
+        url: 'https://tawjihihub.com',
+        logo: 'https://tawjihihub.com/brand/logo-new.png',
+        description:
+          safeLocale === 'ar'
+            ? 'منصة تعليمية أردنية لطلاب التوجيهي الأكاديمي ومسار BTEC المهني (الصف 11 و12) تشمل شروحات اللغة الإنجليزية Jordan High Note وبنوك الأسئلة الوزارية.'
+            : 'Jordanian online learning platform for Academic Tawjihi and Pearson BTEC students (Grades 11 & 12).',
+        areaServed: 'JO',
+        sameAs: ['https://www.youtube.com/@TawjihiHub'],
+      },
+      {
+        '@type': 'WebSite',
+        name: 'Tawjihi Hub',
+        url: `https://tawjihihub.com/${safeLocale}`,
+        inLanguage: safeLocale === 'ar' ? 'ar-JO' : 'en-US',
+      },
+    ],
+  };
 
   return (
     <html lang={safeLocale} dir={dir} className={`brand-v2 print:bg-white ${cairo.variable} ${inter.variable} ${readexPro.variable} ${plusJakartaSans.variable}`}>
       <body className={`bg-[#020617] print:bg-white text-slate-100 print:text-black ${safeLocale === 'ar' ? 'font-arabic' : 'font-sans'} antialiased`}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <DynamicPostHogTracker />
         <NextIntlClientProvider messages={messages}>
           <Navbar />

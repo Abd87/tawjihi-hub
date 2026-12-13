@@ -1,33 +1,21 @@
 import { Metadata } from 'next';
+import { ReactNode } from 'react';
 
-export const metadata: Metadata = {
-  title: 'Grade 11 Free Exams | Tawjihi Hub',
-  description: 'Free interactive exams for Grade 11 English students. Practice grammar, vocabulary, and reading comprehension.',
-  openGraph: {
-    title: 'Grade 11 Free Exams | Tawjihi Hub',
-    description: 'Free interactive exams for Grade 11 English students. Practice grammar, vocabulary, and reading comprehension.',
-    images: [
-      {
-        url: '/og-grade11.png',
-        width: 500,
-        height: 500,
-        alt: 'Grade 11 Exams Open Graph Image',
-      },
-    ],
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Grade 11 Free Exams | Tawjihi Hub',
-    description: 'Free interactive exams for Grade 11 English students. Practice grammar, vocabulary, and reading comprehension.',
-    images: ['/og-grade11.png'],
-  },
-};
+export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
+  const isRtl = locale === 'ar';
+  return {
+    title: isRtl
+      ? 'امتحانات الصف الحادي عشر مجاناً | إنجليزي BTEC والأكاديمي الأردن'
+      : 'Free Grade 11 Exams | BTEC & Academic English Jordan',
+    description: isRtl
+      ? 'تدرّب على امتحانات اللغة الإنجليزية للصف الحادي عشر (BTEC والأكاديمي) في الأردن وفق منهاج Jordan High Note مع ترجمة فورية بالماوس.'
+      : 'Practice Grade 11 English exams for BTEC and Academic students in Jordan with instant hover translation.',
+    keywords: isRtl
+      ? ['امتحانات BTEC الأردن', 'شرح انجليزي BTEC', 'Jordan High Note 11', 'امتحان انجليزي أول ثانوي', 'توجيهي 2009 2010']
+      : ['BTEC Jordan exams', 'Grade 11 English Jordan', 'Jordan High Note 11', 'BTEC English practice'],
+  };
+}
 
-export default function Grade11ExamsLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <>{children}</>;
+export default function Grade11ExamsLayout({ children }: { children: ReactNode }) {
+  return children;
 }
