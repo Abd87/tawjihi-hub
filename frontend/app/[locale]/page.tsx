@@ -831,6 +831,7 @@ export default async function HomePage({ params: { locale } }: PageProps) {
 
             <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm font-medium">
               <Link href="/about" className="text-slate-400 hover:text-white transition-colors">{locale === 'ar' ? 'عن المنصة' : 'About Us'}</Link>
+              <Link href="/english" className="text-brand-400 hover:text-brand-300 font-semibold transition-colors">{locale === 'ar' ? 'شرح الإنجليزي المتقدم وBTEC' : 'Advanced & BTEC English'}</Link>
               <a href="#tracks-section" className="text-slate-400 hover:text-white transition-colors">{t('navigation.academic')}</a>
               <a href="#tracks-section" className="text-slate-400 hover:text-white transition-colors">{t('navigation.btec')}</a>
               <Link href="/privacy-policy" className="text-slate-400 hover:text-white transition-colors">{locale === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}</Link>
