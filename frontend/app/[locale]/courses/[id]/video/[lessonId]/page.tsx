@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import LessonQA from '@/components/LessonQA';
 import CourseUnlockModal from '@/components/CourseUnlockModal';
+import MathRenderer from '@/components/MathRenderer';
 
 interface Lesson {
   id: string;
@@ -25,8 +26,11 @@ interface Lesson {
   videoUrl?: string;
   videoDuration?: number;
   pdfUrl?: string;
+  explanationAr?: string | null;
+  explanationEn?: string | null;
   order: number;
   locked?: boolean;
+  questions?: { id: string }[];
 }
 
 interface Unit {
@@ -271,7 +275,7 @@ export default function DedicatedVideoPlayerPage() {
                               <>
                                 <Link href={`/${locale}/courses/${courseId}/video/${lesson.id}`} className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium ${isActive ? 'bg-brand-500 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'} transition-colors`}>
                                   <Play className="h-3 w-3" />
-                                  <span>{isRtl ? 'الفيديو' : 'Video'}</span>
+                                  <span>{lesson.videoUrl ? (isRtl ? 'الفيديو' : 'Video') : (isRtl ? 'الدرس' : 'Lesson')}</span>
                                 </Link>
                                 
                                 {lesson.pdfUrl && (
@@ -301,10 +305,10 @@ export default function DedicatedVideoPlayerPage() {
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col h-auto md:h-full overflow-y-auto relative order-1 md:order-none">
-        {/* Video Area */}
-        <div id="video-wrapper" className="w-full bg-black aspect-video relative shrink-0 shadow-2xl group">
-          {currentLesson.videoUrl ? (
-            isYoutube ? (
+        {/* Video Area (only when videoUrl exists) */}
+        {currentLesson.videoUrl && (
+          <div id="video-wrapper" className="w-full bg-black aspect-video relative shrink-0 shadow-2xl group">
+            {isYoutube ? (
               <div className="w-full h-full relative">
                 {/* Invisible Overlays to block YouTube watermark and title clicks */}
                 <div className="absolute top-0 left-0 w-full h-16 z-10" title=" " /> {/* Blocks title link */}
@@ -336,29 +340,25 @@ export default function DedicatedVideoPlayerPage() {
                 playsInline
                 onEnded={handleVideoEnd}
               />
-            )
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-slate-500">
-              {isRtl ? 'لا يوجد فيديو لهذا الدرس.' : 'No video available for this lesson.'}
-            </div>
-          )}
-          
-          {/* Overlay when video ends (if it's not a youtube embed we can track it automatically) */}
-          {videoEnded && (
-            <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-10 backdrop-blur-sm animate-in fade-in duration-500">
-              <div className="text-center p-8 bg-slate-900/80 border border-slate-800 rounded-2xl shadow-2xl">
-                <h3 className="text-3xl font-black text-white mb-6">
-                  {isRtl ? '🎉 اكتمل الدرس!' : 'Lesson Completed! 🎉'}
-                </h3>
-                <Link href={`/${locale}/courses/${courseId}/practice/${lessonId}`} className="px-6 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl font-bold flex items-center gap-2 justify-center transition-all hover:scale-105 active:scale-95 shadow-lg shadow-brand-500/25">
-                  <Star className="h-5 w-5" />
-                  <span>{isRtl ? 'انتقل إلى التمارين' : 'Go to Practice Exercises'}</span>
-                  {isRtl ? <ArrowLeft className="h-5 w-5" /> : <ArrowRight className="h-5 w-5" />}
-                </Link>
+            )}
+            
+            {/* Overlay when video ends (if it's not a youtube embed we can track it automatically) */}
+            {videoEnded && (
+              <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-10 backdrop-blur-sm animate-in fade-in duration-500">
+                <div className="text-center p-8 bg-slate-900/80 border border-slate-800 rounded-2xl shadow-2xl">
+                  <h3 className="text-3xl font-black text-white mb-6">
+                    {isRtl ? '🎉 اكتمل الدرس!' : 'Lesson Completed! 🎉'}
+                  </h3>
+                  <Link href={`/${locale}/courses/${courseId}/practice/${lessonId}`} className="px-6 py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl font-bold flex items-center gap-2 justify-center transition-all hover:scale-105 active:scale-95 shadow-lg shadow-brand-500/25">
+                    <Star className="h-5 w-5" />
+                    <span>{isRtl ? 'انتقل إلى التمارين' : 'Go to Practice Exercises'}</span>
+                    {isRtl ? <ArrowLeft className="h-5 w-5" /> : <ArrowRight className="h-5 w-5" />}
+                  </Link>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Lesson Info & Discussions */}
         <div className="max-w-4xl w-full mx-auto p-6 space-y-8 pb-20">
@@ -368,8 +368,8 @@ export default function DedicatedVideoPlayerPage() {
               {isRtl ? currentLesson.titleAr : currentLesson.titleEn}
             </h1>
             
-            {/* Show prominent go to practice button always for YouTube since we don't track onEnded reliably without API */}
-            {isYoutube && !videoEnded && (
+            {/* Show prominent go to practice button for YouTube or interactive text lessons */}
+            {((isYoutube && !videoEnded) || (!currentLesson.videoUrl && (currentLesson.questions?.length ?? 0) > 0)) && (
               <Link href={`/${locale}/courses/${courseId}/practice/${lessonId}`} className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg shadow-amber-500/20">
                 <Star className="h-4 w-4" />
                 <span>{isRtl ? 'انتقل إلى التمارين' : 'Go to Practice Exercises'}</span>
@@ -385,18 +385,40 @@ export default function DedicatedVideoPlayerPage() {
           </div>
 
           <div className="space-y-6">
-            <section className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 shadow-sm">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                <Info className="h-5 w-5 text-brand-400" />
-                {isRtl ? 'حول هذا الدرس' : 'About this lesson'}
-              </h3>
-              <p className="text-slate-300 leading-relaxed text-sm sm:text-base">
-                {isRtl ? 
-                  `هذه صفحة الفيديو المخصصة لدرس "${currentLesson.titleAr}". شاهد الفيديو بانتباه وسجل ملاحظاتك باستخدام الملخصات المرفقة إن وجدت. بعد الانتهاء، تأكد من اختبار معلوماتك عبر التمارين التدريبية.` : 
-                  `This is a dedicated video player page for "${currentLesson.titleEn}". Watch the video carefully and take notes using the provided PDF files if available. Once you finish watching, make sure to test your knowledge with the practice exercises.`
-                }
-              </p>
-            </section>
+            {(currentLesson.explanationAr || currentLesson.explanationEn) ? (
+              <section className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+                <div className="flex items-center justify-between flex-wrap gap-2 mb-5 pb-4 border-b border-slate-800">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Info className="h-5 w-5 text-cyan-400" />
+                    {isRtl ? 'الشرح التفاعلي (مرّر الماوس على أي كلمة إنجليزية للترجمة الفورية)' : 'Interactive Study Guide (Hover any English word for instant Arabic translation)'}
+                  </h3>
+                </div>
+                <div className="prose prose-invert max-w-none prose-headings:text-cyan-300 prose-strong:text-amber-300 prose-table:border-collapse prose-th:bg-slate-800/80 prose-th:p-3 prose-td:p-3 prose-td:border prose-td:border-slate-800 prose-th:border prose-th:border-slate-700 leading-relaxed text-slate-200">
+                  <MathRenderer
+                    html={
+                      (isRtl ? currentLesson.explanationAr : currentLesson.explanationEn) ||
+                      currentLesson.explanationAr ||
+                      currentLesson.explanationEn ||
+                      ''
+                    }
+                    dir={isRtl ? 'rtl' : 'ltr'}
+                  />
+                </div>
+              </section>
+            ) : (
+              <section className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 shadow-sm">
+                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                  <Info className="h-5 w-5 text-brand-400" />
+                  {isRtl ? 'حول هذا الدرس' : 'About this lesson'}
+                </h3>
+                <p className="text-slate-300 leading-relaxed text-sm sm:text-base">
+                  {isRtl ? 
+                    `هذه صفحة الفيديو المخصصة لدرس "${currentLesson.titleAr}". شاهد الفيديو بانتباه وسجل ملاحظاتك باستخدام الملخصات المرفقة إن وجدت. بعد الانتهاء، تأكد من اختبار معلوماتك عبر التمارين التدريبية.` : 
+                    `This is a dedicated video player page for "${currentLesson.titleEn}". Watch the video carefully and take notes using the provided PDF files if available. Once you finish watching, make sure to test your knowledge with the practice exercises.`
+                  }
+                </p>
+              </section>
+            )}
 
             <LessonQA lessonId={lessonId} locale={locale} currentUser={currentUser} />
           </div>

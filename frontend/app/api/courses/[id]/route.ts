@@ -48,8 +48,10 @@ export async function GET(request: Request, { params }: { params: { id: string }
           }
         },
         units: {
+          orderBy: { order: 'asc' },
           include: {
             lessons: {
+              orderBy: { order: 'asc' },
               include: {
                 questions: {
                   include: {

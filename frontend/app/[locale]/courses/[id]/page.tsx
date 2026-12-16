@@ -45,6 +45,8 @@ interface Lesson {
   titleEn: string;
   videoUrl: string;
   pdfUrl?: string;
+  explanationAr?: string | null;
+  explanationEn?: string | null;
   durationMinutes: number;
   order: number;
   locked: boolean;
@@ -569,6 +571,30 @@ export default function CourseSyllabusPage() {
                                     <div className="flex-1">
                                       <h5 className={`font-semibold text-sm ${completedItems.includes(`${lesson.id}-video`) ? 'text-slate-300' : 'text-blue-400'}`}>
                                         {isRtl ? 'فيديو الشرح' : 'Instructional Video'}
+                                      </h5>
+                                      <p className="text-xs text-slate-500 mt-0.5">{lesson.durationMinutes} {isRtl ? 'دقيقة' : 'minutes'}</p>
+                                    </div>
+                                    <div className="shrink-0 ms-auto">
+                                      {completedItems.includes(`${lesson.id}-video`) ? <CheckCircle2 className="h-6 w-6 text-emerald-500" /> : <Circle className="h-6 w-6 text-slate-700 hover:text-slate-600 transition-colors" />}
+                                    </div>
+                                  </Link>
+                                )}
+
+                                {/* 1b. Interactive Study Guide Item (when no video is attached) */}
+                                {!lesson.videoUrl && (lesson.explanationAr || lesson.explanationEn) && (
+                                  <Link 
+                                    href={isLessonLocked ? '#' : `/${locale}/courses/${courseId}/video/${lesson.id}`}
+                                    onClick={isLessonLocked ? (e) => { e.preventDefault(); setShowUnlockModal(true); } : undefined}
+                                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors bg-slate-900/50 border border-slate-800 hover:border-slate-700 ${
+                                      isLessonLocked ? 'cursor-pointer' : 'hover:bg-slate-800/80'
+                                    }`}
+                                  >
+                                    <div className={`shrink-0 ${completedItems.includes(`${lesson.id}-video`) ? 'text-emerald-500' : 'text-cyan-400'}`}>
+                                      <BookOpen className="h-5 w-5" />
+                                    </div>
+                                    <div className="flex-1">
+                                      <h5 className={`font-semibold text-sm ${completedItems.includes(`${lesson.id}-video`) ? 'text-slate-300' : 'text-cyan-300'}`}>
+                                        {isRtl ? 'الشرح التفاعلي والملخص' : 'Interactive Lesson & Guide'}
                                       </h5>
                                       <p className="text-xs text-slate-500 mt-0.5">{lesson.durationMinutes} {isRtl ? 'دقيقة' : 'minutes'}</p>
                                     </div>
