@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Flame, Trophy, Zap, Star, Award } from 'lucide-react';
+import { Flame, Trophy, Zap, Star, Award, Gift, Check } from 'lucide-react';
 
 interface CourseProgressItem {
   id: string;
@@ -25,6 +25,18 @@ const LEVELS = [
 export default function GamificationWidget({ courses, isRtl }: GamificationWidgetProps) {
   const [streakDays, setStreakDays] = useState(1);
   const [activeDays, setActiveDays] = useState<string[]>([]);
+  const [bonusXp, setBonusXp] = useState(0);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Load bonus XP from Sprint / Pomodoro / Flashcards
+    fetch('/api/student/sprint')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.stats?.bonusXp) setBonusXp(d.stats.bonusXp);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -70,7 +82,7 @@ export default function GamificationWidget({ courses, isRtl }: GamificationWidge
   }, 0);
 
   const streakXp = streakDays * 30;
-  const totalXp = completedLessonsXp + streakXp;
+  const totalXp = completedLessonsXp + streakXp + bonusXp;
 
   let currentLevel = LEVELS[0];
   let nextLevel = LEVELS[1];
@@ -231,6 +243,44 @@ export default function GamificationWidget({ courses, isRtl }: GamificationWidge
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* Streak Milestones & Rewards Strip */}
+      <div className="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-slate-300 font-bold">
+          <Gift className="w-4 h-4 text-amber-400" />
+          <span>{isRtl ? 'مكافآت الاستمرارية:' : 'Streak Rewards:'}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { days: 7, code: 'STREAK7', labelAr: '7 أيام: خصم 15%', labelEn: '7d: 15% Off' },
+            { days: 14, code: 'STREAK14', labelAr: '14 يوم: خصم 25%', labelEn: '14d: 25% Off' },
+          ].map((m) => {
+            const unlocked = streakDays >= m.days;
+            return (
+              <button
+                key={m.code}
+                type="button"
+                disabled={!unlocked}
+                onClick={() => {
+                  if (!unlocked) return;
+                  navigator.clipboard?.writeText(m.code);
+                  setCopiedCode(m.code);
+                  setTimeout(() => setCopiedCode(null), 2000);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all ${
+                  unlocked
+                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25 cursor-pointer'
+                    : 'bg-slate-950/60 border-slate-800 text-slate-500 cursor-not-allowed'
+                }`}
+              >
+                {copiedCode === m.code ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Gift className="w-3.5 h-3.5" />}
+                <span>{isRtl ? m.labelAr : m.labelEn}</span>
+                {unlocked && <span className="px-1.5 py-0.5 rounded bg-slate-900 text-amber-400 font-mono text-[10px]">{m.code}</span>}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

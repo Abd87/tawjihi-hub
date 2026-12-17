@@ -44,6 +44,7 @@ import RoleSimulator from '@/components/RoleSimulator';
 import StudyPlanner from '@/components/StudyPlanner';
 import StudentBroadcastBanner from '@/components/student/StudentBroadcastBanner';
 import GamificationWidget from '@/components/student/GamificationWidget';
+import FocusTimerWidget from '@/components/student/FocusTimerWidget';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, Legend } from 'recharts';
 
 interface LiveSession {
@@ -478,6 +479,67 @@ export default function DashboardPage() {
 
         {/* Gamification & Study Streak */}
         <GamificationWidget courses={courses} isRtl={locale === 'ar'} />
+
+        {/* Smart Focus Timer + Quick Interactive Tools */}
+        {user?.role === 'STUDENT' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-8 items-stretch">
+            <div className="lg:col-span-5">
+              <FocusTimerWidget isRtl={locale === 'ar'} compact={false} />
+            </div>
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <Link
+                href="/dashboard/sprint"
+                className="group p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-orange-500/10 border border-amber-500/30 hover:border-amber-400 transition-all flex flex-col justify-between gap-3"
+              >
+                <div className="p-2.5 w-fit rounded-xl bg-amber-500/20 text-amber-400">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-white group-hover:text-amber-300">
+                    {locale === 'ar' ? 'تحدي الدقيقة ⚡' : '60s Sprint ⚡'}
+                  </h4>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {locale === 'ar' ? '5 أسئلة + لوحة الشرف' : '5 questions + Leaderboard'}
+                  </p>
+                </div>
+              </Link>
+
+              <Link
+                href="/dashboard/flashcards"
+                className="group p-4 rounded-2xl bg-gradient-to-br from-cyan-500/15 to-blue-500/10 border border-cyan-500/30 hover:border-cyan-400 transition-all flex flex-col justify-between gap-3"
+              >
+                <div className="p-2.5 w-fit rounded-xl bg-cyan-500/20 text-cyan-400">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-white group-hover:text-cyan-300">
+                    {locale === 'ar' ? 'بطاقات الحفظ 🗂️' : 'Flashcards 🗂️'}
+                  </h4>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {locale === 'ar' ? 'مراجعة سريعة للمفردات' : 'Swipe vocab review'}
+                  </p>
+                </div>
+              </Link>
+
+              <Link
+                href="/diagnostic"
+                className="group p-4 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-teal-500/10 border border-emerald-500/30 hover:border-emerald-400 transition-all flex flex-col justify-between gap-3"
+              >
+                <div className="p-2.5 w-fit rounded-xl bg-emerald-500/20 text-emerald-400">
+                  <Award className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-white group-hover:text-emerald-300">
+                    {locale === 'ar' ? 'تحديد المستوى 🎯' : 'Level Check 🎯'}
+                  </h4>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {locale === 'ar' ? 'اختبار مجاني في 3 دقائق' : 'Free 3-min diagnostic'}
+                  </p>
+                </div>
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Student Quick Action Ribbon */}
         {user?.role === 'STUDENT' && (

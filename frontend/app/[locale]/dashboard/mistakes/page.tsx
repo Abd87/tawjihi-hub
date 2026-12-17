@@ -2,9 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { BrainCircuit, BookOpen, Clock, Trash2, Loader2, Sparkles, AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react';
+import { BrainCircuit, BookOpen, Clock, Trash2, Loader2, Sparkles, AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, XCircle, X } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import MathRenderer from '@/components/MathRenderer';
+
+interface MistakeChoice {
+  id: string;
+  textAr: string;
+  textEn: string;
+  isCorrect: boolean;
+}
 
 interface Mistake {
   id: string;
@@ -14,6 +21,7 @@ interface Mistake {
     type: string;
     explanationAr?: string;
     explanationEn?: string;
+    choices?: MistakeChoice[];
     section?: {
       titleAr: string;
       titleEn: string;
@@ -31,6 +39,9 @@ export default function MistakesDashboard({ params: { locale } }: { params: { lo
   const t = useTranslations('dashboard');
   const [mistakes, setMistakes] = useState<Mistake[]>([]);
   const [loading, setLoading] = useState(true);
+  const [retryMode, setRetryMode] = useState(false);
+  const [retryIdx, setRetryIdx] = useState(0);
+  const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchMistakes();
@@ -93,13 +104,81 @@ export default function MistakesDashboard({ params: { locale } }: { params: { lo
           
           <button 
             disabled={mistakes.length === 0}
-            onClick={() => alert(locale === 'ar' ? 'جاري العمل على هذه الخاصية' : 'Coming soon')}
+            onClick={() => {
+              setRetryIdx(0);
+              setSelectedChoiceId(null);
+              setRetryMode(true);
+            }}
             className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-lg ${mistakes.length > 0 ? 'bg-brand-500 hover:bg-brand-600 text-white shadow-brand-500/25' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
           >
             <Sparkles className="w-5 h-5" />
-            {locale === 'ar' ? 'توليد اختبار ذكي' : 'Generate Smart Quiz'}
+            {locale === 'ar' ? 'صفّر أخطاءك (اختبار ذكي)' : 'Zero-Out Mistakes Quiz'}
           </button>
         </div>
+
+        {/* Interactive Mistake Retry Quiz */}
+        {retryMode && mistakes.length > 0 && (() => {
+          const safeIdx = Math.min(retryIdx, mistakes.length - 1);
+          const current = mistakes[safeIdx];
+          const choices = current?.question?.choices || [];
+          return (
+            <div className="mb-8 rounded-3xl border border-brand-500/40 bg-slate-900/90 p-6 sm:p-8 shadow-2xl space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div className="flex items-center gap-2 text-brand-400 font-black text-sm">
+                  <Sparkles className="w-5 h-5" />
+                  <span>{locale === 'ar' ? `وضع صفّر أخطاءك — سؤال ${safeIdx + 1} من ${mistakes.length}` : `Mistake Retry — ${safeIdx + 1} of ${mistakes.length}`}</span>
+                </div>
+                <button
+                  onClick={() => setRetryMode(false)}
+                  className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="text-lg font-bold text-white">
+                <MathRenderer html={locale === 'ar' ? current.question.textAr : current.question.textEn} />
+              </div>
+
+              <div className="space-y-2.5">
+                {choices.map((c) => {
+                  const picked = selectedChoiceId === c.id;
+                  let cls = 'bg-slate-950/60 border-slate-800 hover:border-brand-500/50 text-slate-200';
+                  if (selectedChoiceId) {
+                    if (c.isCorrect) cls = 'bg-emerald-500/20 border-emerald-500 text-emerald-300';
+                    else if (picked) cls = 'bg-rose-500/20 border-rose-500 text-rose-300';
+                  }
+                  return (
+                    <button
+                      key={c.id}
+                      disabled={!!selectedChoiceId}
+                      onClick={async () => {
+                        setSelectedChoiceId(c.id);
+                        if (c.isCorrect) {
+                          await removeMistake(current.id);
+                          setTimeout(() => {
+                            setSelectedChoiceId(null);
+                            if (mistakes.length <= 1) setRetryMode(false);
+                          }, 900);
+                        } else {
+                          setTimeout(() => {
+                            setSelectedChoiceId(null);
+                            setRetryIdx((i) => (i + 1) % mistakes.length);
+                          }, 1200);
+                        }
+                      }}
+                      className={`w-full p-4 rounded-xl border text-start font-semibold text-sm flex items-center justify-between gap-3 transition-all ${cls}`}
+                    >
+                      <MathRenderer html={locale === 'ar' ? c.textAr : c.textEn} />
+                      {selectedChoiceId && c.isCorrect && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
+                      {selectedChoiceId && picked && !c.isCorrect && <XCircle className="w-5 h-5 text-rose-400 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {loading ? (
           <div className="flex justify-center py-20">

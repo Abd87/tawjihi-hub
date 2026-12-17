@@ -18,6 +18,7 @@ import {
 import LessonQA from '@/components/LessonQA';
 import CourseUnlockModal from '@/components/CourseUnlockModal';
 import MathRenderer from '@/components/MathRenderer';
+import FocusTimerWidget from '@/components/student/FocusTimerWidget';
 
 interface Lesson {
   id: string;
@@ -385,6 +386,7 @@ export default function DedicatedVideoPlayerPage() {
           </div>
 
           <div className="space-y-6">
+            <FocusTimerWidget isRtl={isRtl} compact={true} />
             {(currentLesson.explanationAr || currentLesson.explanationEn) ? (
               <section className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm">
                 <div className="flex items-center justify-between flex-wrap gap-2 mb-5 pb-4 border-b border-slate-800">
