@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import MathRenderer from '@/components/MathRenderer';
 
 type SkillCategory = 'GRAMMAR' | 'VOCABULARY' | 'COLLOCATIONS' | 'READING';
 
@@ -410,15 +411,15 @@ export default function DiagnosticQuizPage() {
               <div className="p-4 rounded-2xl bg-slate-950/80 border border-cyan-500/25 text-sm text-slate-300 leading-relaxed" dir="ltr">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-400 mb-2">
                   <BookOpen className="w-4 h-4" />
-                  <span>Reading Passage</span>
+                  <span>{isRtl ? 'فقرة القراءة (مرّر الماوس على أي كلمة للترجمة)' : 'Reading Passage (Hover any word to translate)'}</span>
                 </div>
-                {currentQ.passage}
+                <MathRenderer html={currentQ.passage} dir="ltr" />
               </div>
             )}
 
-            <h2 className="text-lg sm:text-xl font-bold leading-relaxed" dir="ltr">
-              {currentQ.question}
-            </h2>
+            <div className="text-lg sm:text-xl font-bold leading-relaxed" dir="ltr">
+              <MathRenderer html={currentQ.question} dir="ltr" />
+            </div>
 
             <div className="space-y-3" dir="ltr">
               {currentQ.choices.map((choice, cIdx) => (
@@ -431,7 +432,7 @@ export default function DiagnosticQuizPage() {
                       : 'bg-slate-950/60 border-slate-800 hover:border-cyan-500/40 text-slate-200'
                   }`}
                 >
-                  {choice}
+                  <MathRenderer html={choice} dir="ltr" />
                 </button>
               ))}
             </div>
@@ -521,10 +522,16 @@ export default function DiagnosticQuizPage() {
                         <span className="font-bold text-cyan-400">#{q.id} · {isRtl ? q.skillAr : q.skillEn}</span>
                         {ok ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <XCircle className="w-4 h-4 text-rose-400" />}
                       </div>
-                      <p className="font-bold text-white" dir="ltr">{q.question}</p>
-                      <p className="text-emerald-300" dir="ltr">✓ {q.choices[q.correctIdx]}</p>
+                      <div className="font-bold text-white" dir="ltr">
+                        <MathRenderer html={q.question} dir="ltr" />
+                      </div>
+                      <div className="text-emerald-300" dir="ltr">
+                        ✓ <MathRenderer as="span" html={q.choices[q.correctIdx]} dir="ltr" />
+                      </div>
                       {!ok && picked !== undefined && (
-                        <p className="text-rose-300" dir="ltr">✗ {q.choices[picked]}</p>
+                        <div className="text-rose-300" dir="ltr">
+                          ✗ <MathRenderer as="span" html={q.choices[picked]} dir="ltr" />
+                        </div>
                       )}
                       <p className="text-slate-400">{q.explanationAr}</p>
                     </div>
