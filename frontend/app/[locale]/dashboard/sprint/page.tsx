@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { Suspense, useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -47,7 +47,7 @@ interface LeaderboardEntry {
   isMe: boolean;
 }
 
-export default function DailySprintPage() {
+function DailySprintContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const locale = (params?.locale as string) || 'ar';
@@ -345,5 +345,13 @@ export default function DailySprintPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function DailySprintPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#020617] flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-cyan-400" /></div>}>
+      <DailySprintContent />
+    </Suspense>
   );
 }
