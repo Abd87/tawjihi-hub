@@ -1,7 +1,19 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Timer, Play, Pause, RotateCcw, Sparkles, CheckCircle2, ChevronUp, ChevronDown } from 'lucide-react';
+import {
+  Timer,
+  Play,
+  Pause,
+  RotateCcw,
+  Sparkles,
+  CheckCircle2,
+  ChevronUp,
+  ChevronDown,
+  Volume2,
+  VolumeX,
+  BookOpen,
+} from 'lucide-react';
 
 interface FocusTimerWidgetProps {
   isRtl?: boolean;
@@ -14,15 +26,51 @@ const MODES = [
   { id: 'break', minutes: 5, labelAr: 'استراحة 5 د', labelEn: 'Break 5m' },
 ] as const;
 
+const QURAN_TRACKS = [
+  {
+    id: 'rahman',
+    titleAr: 'سورة الرحمن — مشاري العفاسي',
+    titleEn: 'Surah Ar-Rahman — Alafasy',
+    url: 'https://server8.mp3quran.net/afs/055.mp3',
+  },
+  {
+    id: 'kahf',
+    titleAr: 'سورة الكهف — مشاري العفاسي',
+    titleEn: 'Surah Al-Kahf — Alafasy',
+    url: 'https://server8.mp3quran.net/afs/018.mp3',
+  },
+  {
+    id: 'mulk',
+    titleAr: 'سورة الملك — مشاري العفاسي',
+    titleEn: 'Surah Al-Mulk — Alafasy',
+    url: 'https://server8.mp3quran.net/afs/067.mp3',
+  },
+  {
+    id: 'yaseen',
+    titleAr: 'سورة يس — ماهر المعيقلي',
+    titleEn: 'Surah Yaseen — Maher Al-Muaiqly',
+    url: 'https://server12.mp3quran.net/maher/036.mp3',
+  },
+] as const;
+
 export default function FocusTimerWidget({ isRtl = true, compact = false }: FocusTimerWidgetProps) {
   const [modeIndex, setModeIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(MODES[0].minutes * 60);
   const [running, setRunning] = useState(false);
   const [collapsed, setCollapsed] = useState(compact);
   const [xpNotice, setXpNotice] = useState<string | null>(null);
+
+  // Quran recitation state
+  const [selectedTrackIdx, setSelectedTrackIdx] = useState(0);
+  const [quranPlaying, setQuranPlaying] = useState(false);
+  const [volume, setVolume] = useState(0.45);
+  const [muted, setMuted] = useState(false);
+
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const activeMode = MODES[modeIndex];
+  const activeTrack = QURAN_TRACKS[selectedTrackIdx];
 
   const playChime = () => {
     try {
@@ -80,6 +128,35 @@ export default function FocusTimerWidget({ isRtl = true, compact = false }: Focu
     };
   }, [running, activeMode, isRtl]);
 
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = muted ? 0 : volume;
+    }
+  }, [volume, muted]);
+
+  const toggleQuran = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (quranPlaying) {
+      el.pause();
+      setQuranPlaying(false);
+    } else {
+      el.volume = muted ? 0 : volume;
+      el.play()
+        .then(() => setQuranPlaying(true))
+        .catch(() => setQuranPlaying(false));
+    }
+  };
+
+  const handleTrackChange = (idx: number) => {
+    setSelectedTrackIdx(idx);
+    if (quranPlaying && audioRef.current) {
+      setTimeout(() => {
+        audioRef.current?.play().catch(() => {});
+      }, 60);
+    }
+  };
+
   const selectMode = (idx: number) => {
     setRunning(false);
     setModeIndex(idx);
@@ -91,6 +168,14 @@ export default function FocusTimerWidget({ isRtl = true, compact = false }: Focu
 
   return (
     <div className="rounded-2xl border border-cyan-500/30 bg-slate-900/85 backdrop-blur-xl p-4 shadow-xl">
+      <audio
+        ref={audioRef}
+        src={activeTrack.url}
+        loop
+        preload="none"
+        onEnded={() => setQuranPlaying(false)}
+      />
+
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-400">
@@ -165,6 +250,65 @@ export default function FocusTimerWidget({ isRtl = true, compact = false }: Focu
             >
               <RotateCcw className="w-4 h-4" />
             </button>
+          </div>
+
+          {/* Quran Recitation Background Player */}
+          <div className="pt-3 border-t border-slate-800/80 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+                <BookOpen className="w-4 h-4 text-emerald-400" />
+                <span>{isRtl ? 'تلاوة قرآنية هادئة أثناء الدراسة' : 'Calm Quran Recitation'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMuted((m) => !m)}
+                  className="p-1 text-slate-400 hover:text-white"
+                  aria-label="Mute Quran audio"
+                >
+                  {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={muted ? 0 : volume}
+                  onChange={(e) => {
+                    setMuted(false);
+                    setVolume(parseFloat(e.target.value));
+                  }}
+                  className="w-16 accent-emerald-400 cursor-pointer"
+                  aria-label="Quran volume"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select
+                value={selectedTrackIdx}
+                onChange={(e) => handleTrackChange(Number(e.target.value))}
+                className="flex-1 bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-200 focus:outline-none focus:border-emerald-500/50"
+              >
+                {QURAN_TRACKS.map((track, idx) => (
+                  <option key={track.id} value={idx}>
+                    {isRtl ? track.titleAr : track.titleEn}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={toggleQuran}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 ${
+                  quranPlaying
+                    ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                    : 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                }`}
+              >
+                {quranPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                <span>{quranPlaying ? (isRtl ? 'إيقاف' : 'Pause') : isRtl ? 'تشغيل' : 'Play'}</span>
+              </button>
+            </div>
           </div>
 
           {xpNotice && (
